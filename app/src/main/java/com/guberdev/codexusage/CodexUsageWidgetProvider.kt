@@ -6,28 +6,36 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.view.View
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.widget.RemoteViews
 
-object WidgetDisplay {
-    fun percent(snapshot: UsageSnapshot?): String =
-        snapshot?.let { "${it.primary.remainingPercent}%" } ?: "—"
+internal object WidgetDisplay {
+    const val FIVE_HOURS = 5 * 60 * 60L
+    const val WEEK = 7 * 24 * 60 * 60L
 
-    fun reset(snapshot: UsageSnapshot?): String =
-        snapshot?.let { "Reset: ${UsageText.shortResetDate(it.primary.resetAtEpochSeconds)}" }
-            ?: "Tap to sign in"
+    fun window(snapshot: UsageSnapshot?, duration: Long): UsageWindow? =
+        listOfNotNull(snapshot?.primary, snapshot?.secondary)
+            .firstOrNull { it.windowSeconds == duration }
 
-    fun secondaryBalance(snapshot: UsageSnapshot?): String? =
-        snapshot?.secondary?.let(UsageText::windowSummary)
+    fun usedPercent(window: UsageWindow?): Int? =
+        window?.let { 100 - it.remainingPercent.coerceIn(0, 100) }
 
-    fun progress(snapshot: UsageSnapshot?): Int =
-        snapshot?.primary?.remainingPercent?.coerceIn(0, 100) ?: 0
-
-    fun spark(snapshot: UsageSnapshot?): String = snapshot
-        ?.additionalLimits
-        ?.firstOrNull { it.feature == "codex_bengalfox" }
-        ?.let(UsageText::limitSummary)
-        ?: "Spark unavailable"
+    fun resetRemaining(resetAt: Long?, now: Long): String {
+        if (resetAt == null) return "—"
+        val seconds = resetAt - now
+        if (seconds <= 0) return "갱신 대기"
+        val minutes = (seconds - 1) / 60 + 1
+        val days = minutes / 1_440
+        val hours = minutes / 60 % 24
+        return when {
+            days > 0 -> if (hours > 0) "${days}일 ${hours}시간" else "${days}일"
+            hours > 0 -> if (minutes % 60 > 0) "${hours}시간 ${minutes % 60}분" else "${hours}시간"
+            else -> "${minutes}분"
+        }
+    }
 }
 
 class CodexUsageWidgetProvider : AppWidgetProvider() {
@@ -66,16 +74,15 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
             val snapshot = UsageStore(context).load()
             widgetIds.forEach { widgetId ->
                 val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
-                    setTextViewText(R.id.widget_percent, WidgetDisplay.percent(snapshot))
-                    setProgressBar(R.id.widget_progress, 100, WidgetDisplay.progress(snapshot), false)
-                    val secondaryBalance = WidgetDisplay.secondaryBalance(snapshot)
-                    setTextViewText(R.id.widget_secondary_balance, secondaryBalance.orEmpty())
-                    setViewVisibility(
-                        R.id.widget_secondary_balance,
-                        if (secondaryBalance == null) View.GONE else View.VISIBLE,
+                    val now = System.currentTimeMillis() / 1_000
+                    showGauge(
+                        context, WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS), now,
+                        R.id.widget_five_ring, R.id.widget_five_percent, R.id.widget_five_reset,
                     )
-                    setTextViewText(R.id.widget_reset, WidgetDisplay.reset(snapshot))
-                    setTextViewText(R.id.widget_spark, WidgetDisplay.spark(snapshot))
+                    showGauge(
+                        context, WidgetDisplay.window(snapshot, WidgetDisplay.WEEK), now,
+                        R.id.widget_week_ring, R.id.widget_week_percent, R.id.widget_week_reset,
+                    )
                     setOnClickPendingIntent(
                         R.id.widget_root,
                         PendingIntent.getActivity(
@@ -98,6 +105,39 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
                 }
                 manager.updateAppWidget(widgetId, views)
             }
+        }
+
+        private fun RemoteViews.showGauge(
+            context: Context,
+            window: UsageWindow?,
+            now: Long,
+            ringId: Int,
+            percentId: Int,
+            resetId: Int,
+        ) {
+            val used = WidgetDisplay.usedPercent(window)
+            setImageViewBitmap(ringId, ring(context, used ?: 0))
+            setTextViewText(percentId, used?.let { "$it%" } ?: "—")
+            setTextViewText(resetId, WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now))
+        }
+
+        private fun ring(context: Context, used: Int): Bitmap {
+            val size = 144
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val bounds = RectF(10f, 10f, size - 10f, size - 10f)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 10f
+                strokeCap = Paint.Cap.ROUND
+                color = context.getColor(R.color.widget_border)
+            }
+            canvas.drawOval(bounds, paint)
+            if (used > 0) {
+                paint.color = context.getColor(R.color.widget_accent)
+                canvas.drawArc(bounds, -90f, used * 3.6f, false, paint)
+            }
+            return bitmap
         }
     }
 }

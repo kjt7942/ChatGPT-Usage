@@ -32,6 +32,7 @@ class WidgetRemoteViewsInflationTest {
         assertFalse("RemoteViews inflation timed out", inflater.isAlive)
         assertNull("RemoteViews failed to inflate: ${failure.get()}", failure.get())
         assertNotNull(inflatedView.get())
-        assertNotNull(inflatedView.get()?.findViewById<android.view.View>(R.id.widget_secondary_balance))
+        assertNotNull(inflatedView.get()?.findViewById<android.view.View>(R.id.widget_five_percent))
+        assertNotNull(inflatedView.get()?.findViewById<android.view.View>(R.id.widget_week_percent))
     }
 }
