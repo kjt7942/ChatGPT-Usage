@@ -1,12 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ChatGPT Usage</string>
-    <string name="tile_name">ChatGPT Usage</string>
-    <string name="widget_name">ChatGPT Usage</string>
-    <string name="widget_description">Codex 5시간·주간 사용률</string>
-    <string name="widget_title">ChatGPT</string>
-    <string name="widget_refresh">사용량 새로고침</string>
-    <string name="widget_five_hours">5시간</string>
-    <string name="widget_week">주간</string>
-    <string name="widget_empty_percent">—</string>
+    <string name="app_name" translatable="false">ChatGPT Usage</string>
+    <string name="tile_name" translatable="false">ChatGPT Usage</string>
+    <string name="widget_name" translatable="false">ChatGPT Usage</string>
+    <string name="widget_title" translatable="false">ChatGPT</string>
+    <string name="widget_empty_percent" translatable="false">—</string>
+    <string name="icon_description">OpenAI Codex usage gauge</string>
+    <string name="unofficial_app">Unofficial companion for OpenAI Codex</string>
+    <string name="current_balance">Current balance</string>
+    <string name="reset_empty">Resets —</string>
+    <string name="not_updated">Not updated yet</string>
+    <string name="sign_in">Sign in with ChatGPT</string>
+    <string name="weekly_balance">Weekly balance</string>
+    <string name="notification_settings">Notification settings</string>
+    <string name="promoted_help">Allow promoted notifications to keep the current percentage in the status bar.</string>
+    <string name="code_instruction">Enter the authentication code below in your browser.</string>
+    <string name="copy_code">Copy authentication code</string>
+    <string name="open_auth">Open ChatGPT sign-in page</string>
+    <string name="refresh_now">Refresh now</string>
+    <string name="add_tile">Add Quick Settings tile</string>
+    <string name="add_widget">Add home screen widget</string>
+    <string name="sign_out">Sign out</string>
+    <string name="check_update">Check for updates</string>
+    <string name="request_code">Requesting sign-in code…</string>
+    <string name="enter_code">Enter the code shown here in your browser</string>
+    <string name="waiting_network">Waiting for network… Authorization will resume automatically.</string>
+    <string name="code_expired">The code expired. Try again.</string>
+    <string name="signed_in_refreshing">Signed in. Refreshing usage…</string>
+    <string name="sign_in_error">Could not sign in</string>
+    <string name="code_copied">Authentication code copied</string>
+    <string name="update_message">Download the APK from GitHub, then confirm the update in Android.</string>
+    <string name="later">Later</string>
+    <string name="download_apk">Download APK</string>
+    <string name="no_update">No newer version is available</string>
+    <string name="update_error">Could not check for updates</string>
+    <string name="refreshing">Refreshing…</string>
+    <string name="balance_unavailable">No current balance</string>
+    <string name="tile_drag">Drag the ChatGPT Usage tile into active tiles</string>
+    <string name="widget_choose">Choose where to place the widget</string>
+    <string name="widget_picker">Add ChatGPT Usage from your launcher’s widget picker</string>
+    <string name="sign_out_title">Sign out of ChatGPT Usage?</string>
+    <string name="sign_out_details">This removes the sign-in tokens from this phone.</string>
+    <string name="cancel">Cancel</string>
+    <string name="signed_out">Signed out</string>
+    <string name="promotion_unavailable">Status bar percentage settings are unavailable</string>
+    <string name="promotion_enabled">Status bar percentage: enabled</string>
+    <string name="promotion_enable">Enable percentage in status bar</string>
+    <string name="app_language">App language</string>
+    <string name="new_version">New version %1$s</string>
+    <string name="remaining">%1$d%% remaining</string>
+    <string name="balance_desc">%1$s, %2$d%% remaining</string>
+    <string name="reset_at">Resets %1$s</string>
+    <string name="updated_at">Updated %1$s</string>
+    <string name="credits">Credits: %1$s</string>
+    <string name="tile_result">Tile request result: %1$d</string>
+    <string name="signed_in">Signed in with ChatGPT</string>
+    <string name="signed_in_email">Signed in with %1$s</string>
+    <string name="period_days">%1$dd</string>
+    <string name="period_hours">%1$dh</string>
+    <string name="period_minutes">%1$dm</string>
+    <string name="period_expired">Awaiting refresh</string>
+    <string name="widget_login">Tap to sign in</string>
+    <string name="widget_wait">Waiting for usage</string>
+    <string name="widget_missing">Usage unavailable</string>
+    <string name="balance_format">%1$s balance</string>
+    <string name="period_daily">Daily</string>
+    <string name="period_monthly">Monthly</string>
+    <string name="period_weekly">Weekly</string>
+    <string name="period_limit">Limit</string>
+    <string name="extra_window">%1$s: %2$d%% remaining · %3$s</string>
+    <string name="refresh_busy">A refresh is already in progress</string>
+    <string name="session_expired">Your ChatGPT session expired. Sign in again.</string>
+    <string name="too_many">Too many requests. Try again later.</string>
+    <string name="http_failure">Usage is unavailable (HTTP %1$d)</string>
+    <string name="timeout">Usage request timed out</string>
+    <string name="connection_error">Could not connect to Codex Usage</string>
+    <string name="refresh_error">Could not refresh Codex Usage</string>
+    <string name="widget_description">Codex 5-hour and weekly usage</string>
+    <string name="widget_refresh">Refresh usage</string>
+    <string name="widget_five_hours">5 hours</string>
+    <string name="widget_week">Weekly</string>
 </resources>

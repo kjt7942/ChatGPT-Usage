@@ -13,6 +13,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class WidgetRemoteViewsInflationTest {
     @Test
+    fun launcherAndBlossomDrawablesLoad() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertNotNull(context.getDrawable(R.mipmap.ic_launcher))
+        assertNotNull(context.getDrawable(R.mipmap.ic_launcher_round))
+        assertNotNull(context.getDrawable(R.drawable.ic_chatgpt_blossom))
+    }
+
+    @Test
     fun testWidgetRemoteViewsInflateOnBackgroundThread() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val remoteViews = RemoteViews(context.packageName, R.layout.codex_usage_widget)

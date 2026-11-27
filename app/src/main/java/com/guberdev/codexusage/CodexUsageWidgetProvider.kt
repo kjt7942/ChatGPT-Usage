@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.view.View
 import android.widget.RemoteViews
 
 internal object WidgetDisplay {
@@ -23,17 +24,21 @@ internal object WidgetDisplay {
     fun usedPercent(window: UsageWindow?): Int? =
         window?.let { 100 - it.remainingPercent.coerceIn(0, 100) }
 
-    fun resetRemaining(resetAt: Long?, now: Long): String {
+    fun resetRemaining(resetAt: Long?, now: Long, korean: Boolean = false): String {
         if (resetAt == null) return "—"
         val seconds = resetAt - now
-        if (seconds <= 0) return "갱신 대기"
+        if (seconds <= 0) return if (korean) "갱신 대기" else "Awaiting refresh"
         val minutes = (seconds - 1) / 60 + 1
         val days = minutes / 1_440
         val hours = minutes / 60 % 24
+        val minutePart = minutes % 60
+        val dayText = if (korean) "${days}일" else "${days}d"
+        val hourText = if (korean) "${hours}시간" else "${hours}h"
+        val minuteText = if (korean) "${minutePart}분" else "${minutePart}m"
         return when {
-            days > 0 -> if (hours > 0) "${days}일 ${hours}시간" else "${days}일"
-            hours > 0 -> if (minutes % 60 > 0) "${hours}시간 ${minutes % 60}분" else "${hours}시간"
-            else -> "${minutes}분"
+            days > 0 -> if (hours > 0) "$dayText $hourText" else dayText
+            hours > 0 -> if (minutePart > 0) "$hourText $minuteText" else hourText
+            else -> minuteText
         }
     }
 }
@@ -59,28 +64,42 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val ACTION_REFRESH = "com.guberdev.codexusage.action.REFRESH_WIDGET"
 
-        fun updateAll(context: Context) {
+        fun updateAll(context: Context, refreshFailed: Boolean = false) {
             val manager = AppWidgetManager.getInstance(context)
             val component = ComponentName(context, CodexUsageWidgetProvider::class.java)
-            render(context, manager, manager.getAppWidgetIds(component))
+            render(context, manager, manager.getAppWidgetIds(component), refreshFailed)
         }
 
         private fun render(
             context: Context,
             manager: AppWidgetManager,
             widgetIds: IntArray,
+            refreshFailed: Boolean = false,
         ) {
             if (widgetIds.isEmpty()) return
             val snapshot = UsageStore(context).load()
+            val fiveHours = WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS)
+            val week = WidgetDisplay.window(snapshot, WidgetDisplay.WEEK)
+            val status = when {
+                fiveHours != null || week != null -> null
+                SecureTokenStore(context).load() == null -> R.string.widget_login
+                refreshFailed || snapshot != null -> R.string.widget_missing
+                else -> R.string.widget_wait
+            }
             widgetIds.forEach { widgetId ->
                 val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
+                    setTextViewText(R.id.widget_five_label, context.getString(R.string.widget_five_hours))
+                    setTextViewText(R.id.widget_week_label, context.getString(R.string.widget_week))
+                    setContentDescription(R.id.widget_refresh, context.getString(R.string.widget_refresh))
+                    setViewVisibility(R.id.widget_status, if (status == null) View.GONE else View.VISIBLE)
+                    if (status != null) setTextViewText(R.id.widget_status, context.getString(status))
                     val now = System.currentTimeMillis() / 1_000
                     showGauge(
-                        context, WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS), now,
+                        context, fiveHours, now,
                         R.id.widget_five_ring, R.id.widget_five_percent, R.id.widget_five_reset,
                     )
                     showGauge(
-                        context, WidgetDisplay.window(snapshot, WidgetDisplay.WEEK), now,
+                        context, week, now,
                         R.id.widget_week_ring, R.id.widget_week_percent, R.id.widget_week_reset,
                     )
                     val openApp = PendingIntent.getActivity(
@@ -120,7 +139,8 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
             val used = WidgetDisplay.usedPercent(window)
             setImageViewBitmap(ringId, ring(context, used ?: 0))
             setTextViewText(percentId, used?.let { "$it%" } ?: "—")
-            setTextViewText(resetId, WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now))
+            val korean = context.resources.configuration.locales[0].language == "ko"
+            setTextViewText(resetId, WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now, korean))
         }
 
         private fun ring(context: Context, used: Int): Bitmap {

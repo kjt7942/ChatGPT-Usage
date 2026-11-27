@@ -82,6 +82,7 @@ class MainActivity : Activity() {
         }
         updatePromotionButton()
         render(UsageStore(this).load())
+        CodexUsageWidgetProvider.updateAll(this)
     }
 
     override fun onDestroy() {
@@ -101,21 +102,21 @@ class MainActivity : Activity() {
         root.addView(
             ImageView(this).apply {
                 setImageResource(R.mipmap.ic_launcher)
-                contentDescription = "OpenAI Codex usage gauge"
+                contentDescription = getString(R.string.icon_description)
                 adjustViewBounds = true
             },
             LinearLayout.LayoutParams(dp(96), dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL },
         )
         root.addView(title(getString(R.string.app_name)))
         root.addView(
-            bodyText("Unofficial companion for OpenAI Codex", color(R.color.text_secondary)).apply {
+            bodyText(getString(R.string.unofficial_app), color(R.color.text_secondary)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
             },
         )
         root.addView(spacer(18))
 
         val usageCard = card()
-        primaryTitleText = sectionTitle("Current balance").apply {
+        primaryTitleText = sectionTitle(getString(R.string.current_balance)).apply {
             textSize = 16f
             setTextColor(color(R.color.theme_accent))
             setPadding(0, 0, 0, dp(2))
@@ -142,9 +143,9 @@ class MainActivity : Activity() {
                 bottomMargin = dp(14)
             },
         )
-        resetText = bodyText("Resets —", color(R.color.text_primary))
-        updatedText = bodyText("Not updated yet", color(R.color.text_secondary))
-        statusText = bodyText("Sign in with ChatGPT", color(R.color.theme_accent))
+        resetText = bodyText(getString(R.string.reset_empty), color(R.color.text_primary))
+        updatedText = bodyText(getString(R.string.not_updated), color(R.color.text_secondary))
+        statusText = bodyText(getString(R.string.sign_in), color(R.color.theme_accent))
         usageCard.addView(resetText)
         usageCard.addView(updatedText)
         usageCard.addView(statusText)
@@ -158,7 +159,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
             }
             header.addView(
-                sectionTitle("Weekly balance").apply {
+                sectionTitle(getString(R.string.weekly_balance)).apply {
                     textSize = 18f
                     setTextColor(color(R.color.text_primary))
                     setPadding(0, 0, 0, 0)
@@ -188,7 +189,7 @@ class MainActivity : Activity() {
                     topMargin = dp(12)
                 },
             )
-            weeklyResetText = bodyText("Resets —", color(R.color.text_secondary))
+            weeklyResetText = bodyText(getString(R.string.reset_empty), color(R.color.text_secondary))
             addView(weeklyResetText)
             visibility = View.GONE
         }
@@ -203,14 +204,14 @@ class MainActivity : Activity() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             val settingsCard = card()
-            settingsCard.addView(sectionTitle("Notification settings"))
+            settingsCard.addView(sectionTitle(getString(R.string.notification_settings)))
             promotionButton = Button(this).apply {
                 setOnClickListener { openPromotionSettings() }
             }
             settingsCard.addView(promotionButton)
             settingsCard.addView(
                 bodyText(
-                    "Allow promoted notifications to keep the current percentage in the status bar.",
+                    getString(R.string.promoted_help),
                     color(R.color.text_secondary),
                 ),
             )
@@ -219,8 +220,8 @@ class MainActivity : Activity() {
         }
 
         codePanel = card().apply { visibility = View.GONE }
-        codePanel.addView(sectionTitle("Sign in with ChatGPT"))
-        codePanel.addView(bodyText("브라우저에 아래 인증 코드를 직접 입력하세요.", color(R.color.text_secondary)))
+        codePanel.addView(sectionTitle(getString(R.string.sign_in)))
+        codePanel.addView(bodyText(getString(R.string.code_instruction), color(R.color.text_secondary)))
         codeText = TextView(this).apply {
             textSize = 30f
             setTextIsSelectable(true)
@@ -233,10 +234,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         ))
-        codePanel.addView(actionButton("인증 코드 복사") { copyDeviceCode() })
+        codePanel.addView(actionButton(getString(R.string.copy_code)) { copyDeviceCode() })
         codePanel.addView(
             Button(this).apply {
-                text = "ChatGPT 인증 페이지 열기"
+                text = getString(R.string.open_auth)
                 setOnClickListener {
                     pendingDeviceCode?.let { openDeviceLogin(it) }
                 }
@@ -245,22 +246,27 @@ class MainActivity : Activity() {
         root.addView(codePanel)
         root.addView(spacer(14))
 
-        loginButton = actionButton("Sign in with ChatGPT") { startDeviceLogin() }
-        refreshButton = actionButton("Refresh now") { refreshNow() }
+        loginButton = actionButton(getString(R.string.sign_in)) { startDeviceLogin() }
+        refreshButton = actionButton(getString(R.string.refresh_now)) { refreshNow() }
         root.addView(loginButton)
         root.addView(refreshButton)
-        root.addView(actionButton("Add Quick Settings tile") { requestTile() })
+        root.addView(actionButton(getString(R.string.add_tile)) { requestTile() })
         root.addView(actionButton("Add Home screen widget") { requestWidget() })
-        logoutButton = actionButton("Sign out") { confirmLogout() }
+        logoutButton = actionButton(getString(R.string.sign_out)) { confirmLogout() }
         root.addView(logoutButton)
-        updateButton = actionButton("업데이트 확인") { checkForUpdate(interactive = true) }
+        updateButton = actionButton(getString(R.string.check_update)) { checkForUpdate(interactive = true) }
         root.addView(updateButton)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            root.addView(actionButton(getString(R.string.app_language)) {
+                startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:$packageName")))
+            })
+        }
 
         return ScrollView(this).apply { addView(root) }
     }
 
     private fun startDeviceLogin() {
-        setBusy("Requesting sign-in code…")
+        setBusy(getString(R.string.request_code))
         executor.execute {
             try {
                 val client = CodexAuthClient()
@@ -269,7 +275,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     codeText.text = code.userCode
                     codePanel.visibility = View.VISIBLE
-                    statusText.text = "Enter the code shown here in your browser"
+                    statusText.text = getString(R.string.enter_code)
                 }
 
                 val deadline = System.currentTimeMillis() + 15 * 60 * 1000L
@@ -278,20 +284,20 @@ class MainActivity : Activity() {
                     intervalMillis = code.intervalSeconds * 1000L,
                     onUnknownHost = {
                         if (!destroyed) runOnUiThread {
-                            statusText.text = "Waiting for network… Authorization will resume automatically."
+                            statusText.text = getString(R.string.waiting_network)
                         }
                     },
                 ) {
                     client.pollDeviceCode(code)
                 }
-                if (pending == null) error("The code expired. Try again.")
+                if (pending == null) error(getString(R.string.code_expired))
                 val tokens = client.exchangeCode(pending)
                 SecureTokenStore(this).save(tokens)
                 if (!destroyed) {
                     runOnUiThread {
                         pendingDeviceCode = null
                         codePanel.visibility = View.GONE
-                        statusText.text = "Signed in. Refreshing usage…"
+                        statusText.text = getString(R.string.signed_in_refreshing)
                         updatePromotionButton()
                         UsageBackupJobService.schedule(this)
                         refreshNow()
@@ -303,7 +309,7 @@ class MainActivity : Activity() {
                 if (!destroyed) runOnUiThread {
                     pendingDeviceCode = null
                     codePanel.visibility = View.GONE
-                    setBusy(error.message?.take(160) ?: "Could not sign in", busy = false)
+                    setBusy(error.message?.take(160) ?: getString(R.string.sign_in_error), busy = false)
                 }
             }
         }
@@ -317,7 +323,7 @@ class MainActivity : Activity() {
         }
         getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, "인증 코드를 복사했습니다", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.code_copied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -335,16 +341,16 @@ class MainActivity : Activity() {
                 val update = result.getOrNull()
                 if (update != null) {
                     AlertDialog.Builder(this)
-                        .setTitle("새 버전 ${update.version}")
+                        .setTitle(getString(R.string.new_version, update.version))
                         .setMessage("GitHub에서 APK를 다운로드한 뒤 Android 설치 화면에서 업데이트할 수 있습니다.")
-                        .setNegativeButton("나중에", null)
-                        .setPositiveButton("APK 다운로드") { _, _ ->
+                        .setNegativeButton(getString(R.string.later), null)
+                        .setPositiveButton(getString(R.string.download_apk)) { _, _ ->
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl)))
                         }
                         .show()
                 } else if (interactive) {
-                    val message = if (result.isSuccess) "설치 가능한 새 버전이 없습니다"
-                        else "업데이트를 확인할 수 없습니다"
+                    val message = if (result.isSuccess) getString(R.string.no_update)
+                        else getString(R.string.update_error)
                     Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -356,7 +362,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshNow() {
-        setBusy("Refreshing…")
+        setBusy(getString(R.string.refreshing))
         RefreshCoordinator.refresh(this) { result ->
             when (result) {
                 is RefreshResult.Success -> render(result.snapshot)
@@ -372,32 +378,36 @@ class MainActivity : Activity() {
         loginButton.visibility = if (signedIn) View.GONE else View.VISIBLE
         logoutButton.visibility = if (signedIn) View.VISIBLE else View.GONE
         refreshButton.isEnabled = signedIn
-        statusText.text = tokens?.signedInText() ?: "Sign in with ChatGPT"
+        statusText.text = if (tokens == null) getString(R.string.sign_in) else {
+            runCatching { JwtClaims.parse(tokens.idToken).email }.getOrNull()?.let { getString(R.string.signed_in_email, it) }
+                ?: getString(R.string.signed_in)
+        }
         if (snapshot == null) {
-            primaryTitleText.text = "Current balance"
+            primaryTitleText.text = getString(R.string.current_balance)
             percentText.text = "—"
             progress.progress = 0
-            progress.contentDescription = "No current balance"
-            resetText.text = "Resets —"
-            updatedText.text = "Not updated yet"
+            progress.contentDescription = getString(R.string.balance_unavailable)
+            resetText.text = getString(R.string.reset_empty)
+            updatedText.text = getString(R.string.not_updated)
             additionalContainer.removeAllViews()
             weeklyBalanceCard.visibility = View.GONE
             return
         }
-        primaryTitleText.text = UsageText.balanceTitle(snapshot.primary.windowSeconds)
+        primaryTitleText.text = if (snapshot.primary.windowSeconds == null) getString(R.string.current_balance)
+            else getString(R.string.balance_format, periodName(snapshot.primary.windowSeconds))
         percentText.text = "${snapshot.primary.remainingPercent}%"
         progress.progress = snapshot.primary.remainingPercent
         progress.contentDescription =
-            "${primaryTitleText.text}, ${snapshot.primary.remainingPercent}% remaining"
-        resetText.text = "Resets ${UsageText.resetDate(snapshot.primary.resetAtEpochSeconds)}"
-        updatedText.text = "Updated ${UsageText.resetDate(snapshot.fetchedAtEpochMillis / 1000L)}"
+            getString(R.string.balance_desc, primaryTitleText.text, snapshot.primary.remainingPercent)
+        resetText.text = getString(R.string.reset_at, UsageText.resetDate(snapshot.primary.resetAtEpochSeconds))
+        updatedText.text = getString(R.string.updated_at, UsageText.resetDate(snapshot.fetchedAtEpochMillis / 1000L))
         additionalContainer.removeAllViews()
         snapshot.secondary?.let { window ->
             weeklyBalanceCard.visibility = View.VISIBLE
-            weeklyPercentText.text = "${window.remainingPercent}% remaining"
+            weeklyPercentText.text = getString(R.string.remaining, window.remainingPercent)
             weeklyProgress.progress = window.remainingPercent.coerceIn(0, 100)
-            weeklyProgress.contentDescription = "Weekly balance, ${window.remainingPercent}% remaining"
-            weeklyResetText.text = "Resets ${UsageText.resetDate(window.resetAtEpochSeconds)}"
+            weeklyProgress.contentDescription = getString(R.string.balance_desc, getString(R.string.weekly_balance), window.remainingPercent)
+            weeklyResetText.text = getString(R.string.reset_at, UsageText.resetDate(window.resetAtEpochSeconds))
         } ?: run {
             weeklyBalanceCard.visibility = View.GONE
         }
@@ -412,16 +422,24 @@ class MainActivity : Activity() {
             limit.windows.sortedBy { it.windowSeconds ?: Long.MAX_VALUE }.forEach { window ->
                 additionalContainer.addView(
                     bodyText(
-                        "${UsageText.windowName(window.windowSeconds)}: ${window.remainingPercent}% left · " +
-                            "resets ${UsageText.resetDate(window.resetAtEpochSeconds)}",
+                        getString(R.string.extra_window, periodName(window.windowSeconds), window.remainingPercent,
+                            getString(R.string.reset_at, UsageText.resetDate(window.resetAtEpochSeconds))),
                         color(R.color.text_primary),
                     ),
                 )
             }
         }
         snapshot.creditBalance?.let {
-            additionalContainer.addView(bodyText("Credits: $it", color(R.color.text_primary)))
+            additionalContainer.addView(bodyText(getString(R.string.credits, it), color(R.color.text_primary)))
         }
+    }
+
+    private fun periodName(seconds: Long?): String = when (val name = UsageText.windowName(seconds)) {
+        "Daily" -> getString(R.string.period_daily)
+        "Weekly" -> getString(R.string.period_weekly)
+        "Monthly" -> getString(R.string.period_monthly)
+        "Limit" -> getString(R.string.period_limit)
+        else -> getString(R.string.period_hours, name.removeSuffix("h").toInt())
     }
 
     private fun requestTile() {
@@ -429,11 +447,11 @@ class MainActivity : Activity() {
             val manager = getSystemService(StatusBarManager::class.java)
             manager.requestAddTileService(
                 ComponentName(this, CodexUsageTileService::class.java),
-                "Codex Usage",
+                getString(R.string.tile_name),
                 Icon.createWithResource(this, R.drawable.ic_stat_usage),
                 mainExecutor,
             ) { result ->
-                Toast.makeText(this, "Tile request result: $result", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.tile_result, result), Toast.LENGTH_SHORT).show()
             }
         } else {
             val quickSettingsIntent = Intent("android.settings.QUICK_SETTINGS_SETTINGS")
@@ -448,7 +466,7 @@ class MainActivity : Activity() {
         val manager = getSystemService(AppWidgetManager::class.java)
         val provider = ComponentName(this, CodexUsageWidgetProvider::class.java)
         if (manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(provider, null, null)) {
-            Toast.makeText(this, "Choose where to place the widget", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.widget_choose), Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Add Codex Usage from your launcher's widget picker", Toast.LENGTH_LONG).show()
         }
@@ -458,15 +476,15 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Sign out of Codex Usage?")
             .setMessage("OAuth tokens will be removed only from this phone.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Sign out") { _, _ ->
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.sign_out)) { _, _ ->
                 UsageBackupJobService.cancel(this)
                 NotificationHelper.cancelMonitor(this)
                 SecureTokenStore(this).clear()
                 UsageStore(this).clear()
                 CodexUsageWidgetProvider.updateAll(this)
                 render(null)
-                statusText.text = "Signed out"
+                statusText.text = getString(R.string.signed_out)
             }
             .show()
     }
@@ -498,7 +516,7 @@ class MainActivity : Activity() {
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         runCatching { startActivity(intent) }
             .onFailure {
-                Toast.makeText(this, "Status bar percentage settings are unavailable", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.promotion_unavailable), Toast.LENGTH_LONG).show()
             }
     }
 
@@ -507,7 +525,7 @@ class MainActivity : Activity() {
         promotionButton?.visibility = if (SecureTokenStore(this).load() == null) View.GONE else View.VISIBLE
         val enabled = getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
         promotionButton?.text = if (enabled) {
-            "Status bar percentage: enabled"
+            getString(R.string.promotion_enabled)
         } else {
             "Enable % in status bar"
         }

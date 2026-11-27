@@ -21,15 +21,15 @@ object RefreshCoordinator {
     fun refresh(context: Context, callback: ((RefreshResult) -> Unit)? = null) {
         val appContext = context.applicationContext
         if (!refreshing.compareAndSet(false, true)) {
-            callback?.let { mainHandler.post { it(RefreshResult.Error("A refresh is already in progress")) } }
+            callback?.let { mainHandler.post { it(RefreshResult.Error(context.getString(R.string.refresh_busy))) } }
             return
         }
         executor.execute {
             val result = runCatching { refreshBlocking(appContext) }
-                .getOrElse { RefreshResult.Error(friendlyMessage(it)) }
+                .getOrElse { RefreshResult.Error(friendlyMessage(appContext, it)) }
             refreshing.set(false)
             requestTileUpdate(appContext)
-            CodexUsageWidgetProvider.updateAll(appContext)
+            CodexUsageWidgetProvider.updateAll(appContext, refreshFailed = result is RefreshResult.Error)
             callback?.let { mainHandler.post { it(result) } }
         }
     }
@@ -37,7 +37,7 @@ object RefreshCoordinator {
     private fun refreshBlocking(context: Context): RefreshResult {
         val tokenStore = SecureTokenStore(context)
         val originalTokens = tokenStore.load()
-            ?: return RefreshResult.Error("Sign in with ChatGPT")
+            ?: return RefreshResult.Error(context.getString(R.string.sign_in))
         val authClient = CodexAuthClient()
         var tokens = authClient.ensureFresh(originalTokens)
         if (tokens != originalTokens) tokenStore.save(tokens)
@@ -65,14 +65,14 @@ object RefreshCoordinator {
         )
     }
 
-    private fun friendlyMessage(error: Throwable): String = when (error) {
+    private fun friendlyMessage(context: Context, error: Throwable): String = when (error) {
         is HttpStatusException -> when (error.statusCode) {
-            401, 403 -> "Your ChatGPT session expired. Sign in again."
-            429 -> "Too many requests. Try again later."
-            else -> "Codex Usage is unavailable (HTTP ${error.statusCode})"
+            401, 403 -> context.getString(R.string.session_expired)
+            429 -> context.getString(R.string.too_many)
+            else -> context.getString(R.string.http_failure, error.statusCode)
         }
         is java.net.SocketTimeoutException -> "Codex Usage timed out"
-        is java.io.IOException -> "Could not connect to Codex Usage"
-        else -> error.message?.take(160) ?: "Could not refresh Codex Usage"
+        is java.io.IOException -> context.getString(R.string.connection_error)
+        else -> context.getString(R.string.refresh_error)
     }
 }

@@ -23,10 +23,11 @@ class WidgetDisplayTest {
 
     @Test
     fun `widget rounds up the remaining time and marks stale resets`() {
-        assertEquals("1분", WidgetDisplay.resetRemaining(102, 100))
-        assertEquals("1시간 1분", WidgetDisplay.resetRemaining(3_701, 100))
-        assertEquals("3일 2시간", WidgetDisplay.resetRemaining(266_500, 100))
-        assertEquals("갱신 대기", WidgetDisplay.resetRemaining(100, 100))
-        assertEquals("—", WidgetDisplay.resetRemaining(null, 100))
+        assertEquals("1분", WidgetDisplay.resetRemaining(102, 100, korean = true))
+        assertEquals("1시간 1분", WidgetDisplay.resetRemaining(3_701, 100, korean = true))
+        assertEquals("3일 2시간", WidgetDisplay.resetRemaining(266_500, 100, korean = true))
+        assertEquals("갱신 대기", WidgetDisplay.resetRemaining(100, 100, korean = true))
+        assertEquals("1h 1m", WidgetDisplay.resetRemaining(3_701, 100))
+        assertEquals("—", WidgetDisplay.resetRemaining(null, 100, korean = true))
     }
 }

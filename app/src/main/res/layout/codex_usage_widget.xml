@@ -84,6 +84,7 @@
             </FrameLayout>
 
             <TextView
+                android:id="@+id/widget_five_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -136,6 +137,7 @@
             </FrameLayout>
 
             <TextView
+                android:id="@+id/widget_week_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -157,4 +159,14 @@
                 android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
+    <TextView
+        android:id="@+id/widget_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="@string/widget_wait"
+        android:textColor="@color/widget_secondary"
+        android:textSize="10sp" />
 </LinearLayout>
