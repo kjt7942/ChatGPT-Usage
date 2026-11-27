@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Codex Usage Personal</string>
+    <string name="tile_name">Codex Usage</string>
+    <string name="widget_name">Codex Usage</string>
+    <string name="widget_description">Codex and Spark usage with manual resets</string>
+    <string name="widget_logo_description">OpenAI Codex</string>
+    <string name="widget_remaining_label">Codex remaining</string>
+    <string name="widget_refresh">Refresh usage</string>
+    <string name="widget_spark_label">SPARK</string>
+    <string name="widget_spark_unavailable">Spark unavailable</string>
+    <string name="widget_empty_percent">—</string>
+    <string name="widget_sign_in">Tap to sign in</string>
+</resources>
