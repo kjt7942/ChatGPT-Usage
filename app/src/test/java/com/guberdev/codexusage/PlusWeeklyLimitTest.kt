@@ -2,7 +2,6 @@ package com.guberdev.codexusage
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlusWeeklyLimitTest {
@@ -18,12 +17,15 @@ class PlusWeeklyLimitTest {
             }""",
         )
 
-        assertEquals("75%", WidgetDisplay.percent(snapshot))
+        val fiveHours = WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS)
+        val week = WidgetDisplay.window(snapshot, WidgetDisplay.WEEK)
+        assertEquals(25, WidgetDisplay.usedPercent(fiveHours))
+        assertEquals(60, WidgetDisplay.usedPercent(week))
         assertEquals(UsageWindow(40, 1786216700L, 604800L), snapshot.secondary)
         assertEquals("5h 75% · Weekly 40%", MonitorDisplay.title(snapshot))
         assertEquals("Spark unavailable", MonitorDisplay.content(snapshot))
-        assertEquals("Weekly 40% left", WidgetDisplay.secondaryBalance(snapshot))
-        assertTrue(WidgetDisplay.reset(snapshot).startsWith("Reset:"))
+        assertEquals(1785611900L, fiveHours?.resetAtEpochSeconds)
+        assertEquals(1786216700L, week?.resetAtEpochSeconds)
     }
 
     @Test
@@ -34,7 +36,7 @@ class PlusWeeklyLimitTest {
             )
             assertNull(snapshot.secondary)
             assertEquals("Spark unavailable", MonitorDisplay.content(snapshot))
-            assertEquals("Reset: —", WidgetDisplay.reset(snapshot))
+            assertNull(WidgetDisplay.window(snapshot, WidgetDisplay.WEEK))
         }
     }
 
