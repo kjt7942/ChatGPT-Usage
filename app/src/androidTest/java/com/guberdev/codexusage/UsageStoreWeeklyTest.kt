@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,12 +35,11 @@ class UsageStoreWeeklyTest {
             assertEquals(snapshot, restored)
             assertEquals(18000L, restored.primary.windowSeconds)
             assertTrue(MonitorDisplay.title(restored).contains("Weekly 40%"))
-            assertEquals("Weekly 40% left", WidgetDisplay.secondaryBalance(restored))
+            assertEquals(60, WidgetDisplay.usedPercent(WidgetDisplay.window(restored, WidgetDisplay.WEEK)))
 
             store.save(UsageParser().parse("""{"rate_limit":{"primary_window":{"used_percent":25}}}"""))
             assertFalse(MonitorDisplay.content(store.load()).contains("Weekly"))
-            assertEquals("Reset: —", WidgetDisplay.reset(store.load()))
-            assertEquals(null, WidgetDisplay.secondaryBalance(store.load()))
+            assertNull(WidgetDisplay.window(store.load(), WidgetDisplay.WEEK))
         } finally {
             store.clear()
         }
