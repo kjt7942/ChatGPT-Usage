@@ -28,6 +28,16 @@ object WidgetDisplay {
         ?.firstOrNull { it.feature == "codex_bengalfox" }
         ?.let(UsageText::limitSummary)
         ?: "Spark unavailable"
+}
+
+class CodexUsageWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        render(context, appWidgetManager, appWidgetIds)
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
