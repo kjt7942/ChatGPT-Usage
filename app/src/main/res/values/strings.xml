@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Codex Usage Personal</string>
-    <string name="tile_name">Codex Usage</string>
-    <string name="widget_name">Codex Usage</string>
+    <string name="app_name">ChatGPT Usage</string>
+    <string name="tile_name">ChatGPT Usage</string>
+    <string name="widget_name">ChatGPT Usage</string>
     <string name="widget_description">Codex 5시간·주간 사용률</string>
     <string name="widget_title">ChatGPT</string>
     <string name="widget_refresh">사용량 새로고침</string>

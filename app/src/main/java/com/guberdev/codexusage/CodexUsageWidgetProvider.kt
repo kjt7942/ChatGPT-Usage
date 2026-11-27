@@ -83,15 +83,17 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
                         context, WidgetDisplay.window(snapshot, WidgetDisplay.WEEK), now,
                         R.id.widget_week_ring, R.id.widget_week_percent, R.id.widget_week_reset,
                     )
-                    setOnClickPendingIntent(
-                        R.id.widget_root,
-                        PendingIntent.getActivity(
-                            context,
-                            widgetId,
-                            Intent(context, MainActivity::class.java),
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
+                    val openApp = PendingIntent.getActivity(
+                        context,
+                        widgetId,
+                        Intent(context, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
+                    setOnClickPendingIntent(R.id.widget_root, openApp)
+                    setOnClickPendingIntent(R.id.widget_title, openApp)
+                    setOnClickPendingIntent(R.id.widget_five_percent, openApp)
+                    setOnClickPendingIntent(R.id.widget_week_percent, openApp)
                     setOnClickPendingIntent(
                         R.id.widget_refresh,
                         PendingIntent.getBroadcast(

@@ -4,5 +4,5 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="MonochromeLauncherIcon">
     <background android:drawable="@color/icon_background" />
-    <foreground android:drawable="@drawable/ic_launcher_play" />
+    <foreground android:drawable="@drawable/ic_usage_foreground" />
 </adaptive-icon>

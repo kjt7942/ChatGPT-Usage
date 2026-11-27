@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -30,3 +31,43 @@ jobs:
           name: codex-usage-personal-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 platform-tools build-tools;36.0.0
+      - name: Build and verify the signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CODEX_USAGE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CODEX_USAGE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CODEX_USAGE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          version=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -n "$KEYSTORE_BASE64"
+          export CODEX_USAGE_KEYSTORE_PATH="$RUNNER_TEMP/chatgpt-usage.jks"
+          trap 'rm -f "$CODEX_USAGE_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$CODEX_USAGE_KEYSTORE_PATH"
+          ./gradlew assembleRelease --no-daemon --max-workers=2
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk ChatGPT-Usage.apk
+      - name: Publish update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ChatGPT-Usage.apk --verify-tag --generate-notes --latest

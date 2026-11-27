@@ -7,6 +7,8 @@ import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.StatusBarManager
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.res.ColorStateList
 import android.content.Intent
@@ -17,6 +19,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -31,6 +34,9 @@ import java.util.concurrent.Executors
 
 @SuppressLint("SetTextI18n")
 class MainActivity : Activity() {
+    private val updateExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var updateButton: Button
+    private var checkingUpdate = false
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var percentText: TextView
     private lateinit var resetText: TextView
@@ -56,6 +62,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(buildContent())
         requestNotificationPermission()
+        checkForUpdate(interactive = false)
         render(UsageStore(this).load())
     }
 
@@ -80,6 +87,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         destroyed = true
         executor.shutdownNow()
+        updateExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -98,7 +106,7 @@ class MainActivity : Activity() {
             },
             LinearLayout.LayoutParams(dp(96), dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL },
         )
-        root.addView(title("Codex Usage"))
+        root.addView(title(getString(R.string.app_name)))
         root.addView(
             bodyText("Unofficial companion for OpenAI Codex", color(R.color.text_secondary)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -214,13 +222,18 @@ class MainActivity : Activity() {
         codePanel.addView(sectionTitle("Sign in with ChatGPT"))
         codePanel.addView(bodyText("One-time code:", color(R.color.text_secondary)))
         codeText = TextView(this).apply {
-            textSize = 30f
+            textSize = 23f
             setTextColor(color(R.color.text_primary))
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(12), 0, dp(12))
         }
-        codePanel.addView(codeText)
+        codePanel.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(codeText, LinearLayout.LayoutParams(0, dp(52), 1f))
+            addView(actionButton("복사") { copyDeviceCode() })
+        })
         codePanel.addView(
             Button(this).apply {
                 text = "Open ChatGPT"
@@ -240,6 +253,8 @@ class MainActivity : Activity() {
         root.addView(actionButton("Add Home screen widget") { requestWidget() })
         logoutButton = actionButton("Sign out") { confirmLogout() }
         root.addView(logoutButton)
+        updateButton = actionButton("업데이트 확인") { checkForUpdate(interactive = true) }
+        root.addView(updateButton)
 
         return ScrollView(this).apply { addView(root) }
     }
@@ -255,7 +270,6 @@ class MainActivity : Activity() {
                     codeText.text = code.userCode
                     codePanel.visibility = View.VISIBLE
                     statusText.text = "Enter the code shown here in your browser"
-                    openDeviceLogin(code)
                 }
 
                 val deadline = System.currentTimeMillis() + 15 * 60 * 1000L
@@ -275,6 +289,7 @@ class MainActivity : Activity() {
                 SecureTokenStore(this).save(tokens)
                 if (!destroyed) {
                     runOnUiThread {
+                        pendingDeviceCode = null
                         codePanel.visibility = View.GONE
                         statusText.text = "Signed in. Refreshing usage…"
                         updatePromotionButton()
@@ -286,7 +301,51 @@ class MainActivity : Activity() {
                 Thread.currentThread().interrupt()
             } catch (error: Throwable) {
                 if (!destroyed) runOnUiThread {
+                    pendingDeviceCode = null
+                    codePanel.visibility = View.GONE
                     setBusy(error.message?.take(160) ?: "Could not sign in", busy = false)
+                }
+            }
+        }
+    }
+
+    private fun copyDeviceCode() {
+        val code = pendingDeviceCode ?: return
+        val clip = ClipData.newPlainText("ChatGPT device code", code.userCode)
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, "인증 코드를 복사했습니다", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun checkForUpdate(interactive: Boolean) {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        updateButton.isEnabled = false
+        val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        updateExecutor.execute {
+            val result = runCatching { GitHubUpdate.find(currentVersion) }
+            runOnUiThread {
+                if (destroyed || isFinishing) return@runOnUiThread
+                checkingUpdate = false
+                updateButton.isEnabled = true
+                val update = result.getOrNull()
+                if (update != null) {
+                    AlertDialog.Builder(this)
+                        .setTitle("새 버전 ${update.version}")
+                        .setMessage("GitHub에서 APK를 다운로드한 뒤 Android 설치 화면에서 업데이트할 수 있습니다.")
+                        .setNegativeButton("나중에", null)
+                        .setPositiveButton("APK 다운로드") { _, _ ->
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl)))
+                        }
+                        .show()
+                } else if (interactive) {
+                    val message = if (result.isSuccess) "설치 가능한 새 버전이 없습니다"
+                        else "업데이트를 확인할 수 없습니다"
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 }
             }
         }
