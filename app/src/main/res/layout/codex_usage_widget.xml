@@ -16,22 +16,31 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="4dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chatgpt_blossom" />
+
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/widget_title"
             android:textColor="@color/widget_primary"
-            android:textSize="17sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/widget_refresh"
-            android:layout_width="36dp"
+            android:layout_width="28dp"
             android:layout_height="36dp"
             android:contentDescription="@string/widget_refresh"
-            android:padding="9dp"
+            android:padding="5dp"
             android:src="@drawable/ic_refresh"
             android:tint="@color/widget_accent" />
     </LinearLayout>
