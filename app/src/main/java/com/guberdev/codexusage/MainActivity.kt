@@ -220,23 +220,23 @@ class MainActivity : Activity() {
 
         codePanel = card().apply { visibility = View.GONE }
         codePanel.addView(sectionTitle("Sign in with ChatGPT"))
-        codePanel.addView(bodyText("One-time code:", color(R.color.text_secondary)))
+        codePanel.addView(bodyText("브라우저에 아래 인증 코드를 직접 입력하세요.", color(R.color.text_secondary)))
         codeText = TextView(this).apply {
-            textSize = 23f
+            textSize = 30f
+            setTextIsSelectable(true)
             setTextColor(color(R.color.text_primary))
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(12), 0, dp(12))
         }
-        codePanel.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(codeText, LinearLayout.LayoutParams(0, dp(52), 1f))
-            addView(actionButton("복사") { copyDeviceCode() })
-        })
+        codePanel.addView(codeText, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ))
+        codePanel.addView(actionButton("인증 코드 복사") { copyDeviceCode() })
         codePanel.addView(
             Button(this).apply {
-                text = "Open ChatGPT"
+                text = "ChatGPT 인증 페이지 열기"
                 setOnClickListener {
                     pendingDeviceCode?.let { openDeviceLogin(it) }
                 }
