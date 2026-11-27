@@ -19,6 +19,7 @@
         <ImageView
             android:layout_width="16dp"
             android:layout_height="16dp"
+            android:layout_marginStart="9dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
@@ -61,14 +62,15 @@
             android:orientation="vertical">
 
             <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp">
+                android:layout_width="match_parent"
+                android:layout_height="51dp">
 
                 <ImageView
                     android:id="@+id/widget_five_ring"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="@null"
+                    android:scaleType="fitCenter"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -114,14 +116,15 @@
             android:orientation="vertical">
 
             <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp">
+                android:layout_width="match_parent"
+                android:layout_height="51dp">
 
                 <ImageView
                     android:id="@+id/widget_week_ring"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="@null"
+                    android:scaleType="fitCenter"
                     android:importantForAccessibility="no" />
 
                 <TextView
