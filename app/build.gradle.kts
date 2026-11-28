@@ -17,18 +17,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val keystorePath = providers.environmentVariable("CODEX_USAGE_KEYSTORE_PATH").orNull
+    val stableSigning = if (!keystorePath.isNullOrBlank()) {
+        signingConfigs.create("stable") {
+            storeFile = file(keystorePath)
+            storePassword = providers.environmentVariable("CODEX_USAGE_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("CODEX_USAGE_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("CODEX_USAGE_KEY_PASSWORD").get()
+        }
+    } else {
+        null
+    }
+
     buildTypes {
+        debug {
+            // Sign debug APKs with the same stable key as releases so they install as updates.
+            if (stableSigning != null) signingConfig = stableSigning
+        }
         release {
             isMinifyEnabled = true
-            val keystorePath = providers.environmentVariable("CODEX_USAGE_KEYSTORE_PATH").orNull
-            if (!keystorePath.isNullOrBlank()) {
-                signingConfig = signingConfigs.create("release") {
-                    storeFile = file(keystorePath)
-                    storePassword = providers.environmentVariable("CODEX_USAGE_KEYSTORE_PASSWORD").get()
-                    keyAlias = providers.environmentVariable("CODEX_USAGE_KEY_ALIAS").get()
-                    keyPassword = providers.environmentVariable("CODEX_USAGE_KEY_PASSWORD").get()
-                }
-            }
+            if (stableSigning != null) signingConfig = stableSigning
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
