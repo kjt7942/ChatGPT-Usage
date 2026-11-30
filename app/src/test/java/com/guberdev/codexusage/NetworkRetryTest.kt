@@ -6,6 +6,26 @@ import org.junit.Test
 
 class NetworkRetryTest {
     @Test
+    fun `device authorization does not poll after deadline`() {
+        var now = 0L
+        var attempts = 0
+
+        val result = pollUntilAuthorized(
+            deadlineMillis = 5,
+            intervalMillis = 10,
+            nowMillis = { now },
+            sleep = { now += it },
+        ) {
+            attempts++
+            "approved"
+        }
+
+        assertEquals(null, result)
+        assertEquals(5L, now)
+        assertEquals(0, attempts)
+    }
+
+    @Test
     fun `unknown host is retried up to three attempts`() {
         var attempts = 0
 

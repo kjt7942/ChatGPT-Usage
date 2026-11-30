@@ -35,7 +35,8 @@ internal fun <T> pollUntilAuthorized(
     poll: () -> T?,
 ): T? {
     while (nowMillis() < deadlineMillis) {
-        sleep(intervalMillis)
+        sleep(minOf(intervalMillis, (deadlineMillis - nowMillis()).coerceAtLeast(0)))
+        if (nowMillis() >= deadlineMillis) return null
         try {
             poll()?.let { return it }
         } catch (_: UnknownHostException) {
