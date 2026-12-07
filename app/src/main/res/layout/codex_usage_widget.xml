@@ -37,14 +37,31 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <ImageView
-            android:id="@+id/widget_refresh"
+        <FrameLayout
+            android:id="@+id/widget_refresh_container"
             android:layout_width="28dp"
             android:layout_height="36dp"
-            android:contentDescription="@string/widget_refresh"
-            android:padding="5dp"
-            android:src="@drawable/ic_refresh"
-            android:tint="@color/widget_accent" />
+            android:contentDescription="@string/widget_refresh">
+
+            <ImageView
+                android:id="@+id/widget_refresh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_refresh"
+                android:tint="@color/widget_accent" />
+
+            <ProgressBar
+                android:id="@+id/widget_refresh_progress"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminateTint="@color/widget_accent"
+                android:padding="7dp"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout

@@ -56,6 +56,7 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action != ACTION_REFRESH) return
         val pendingResult = goAsync()
+        showRefreshing(context)
         RefreshCoordinator.refresh(context) {
             pendingResult.finish()
         }
@@ -68,6 +69,17 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val component = ComponentName(context, CodexUsageWidgetProvider::class.java)
             render(context, manager, manager.getAppWidgetIds(component), refreshFailed)
+        }
+
+        private fun showRefreshing(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, CodexUsageWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
+                setViewVisibility(R.id.widget_refresh, View.GONE)
+                setViewVisibility(R.id.widget_refresh_progress, View.VISIBLE)
+            }
+            manager.partiallyUpdateAppWidget(ids, views)
         }
 
         private fun render(
@@ -90,7 +102,9 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
                     setTextViewText(R.id.widget_five_label, context.getString(R.string.widget_five_hours))
                     setTextViewText(R.id.widget_week_label, context.getString(R.string.widget_week))
-                    setContentDescription(R.id.widget_refresh, context.getString(R.string.widget_refresh))
+                    setContentDescription(R.id.widget_refresh_container, context.getString(R.string.widget_refresh))
+                    setViewVisibility(R.id.widget_refresh, View.VISIBLE)
+                    setViewVisibility(R.id.widget_refresh_progress, View.GONE)
                     setViewVisibility(R.id.widget_status, if (status == null) View.GONE else View.VISIBLE)
                     if (status != null) setTextViewText(R.id.widget_status, context.getString(status))
                     val now = System.currentTimeMillis() / 1_000
@@ -114,7 +128,7 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
                     setOnClickPendingIntent(R.id.widget_five_percent, openApp)
                     setOnClickPendingIntent(R.id.widget_week_percent, openApp)
                     setOnClickPendingIntent(
-                        R.id.widget_refresh,
+                        R.id.widget_refresh_container,
                         PendingIntent.getBroadcast(
                             context,
                             widgetId,
