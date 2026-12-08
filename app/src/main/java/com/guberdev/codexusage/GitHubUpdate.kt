@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 internal data class GitHubUpdate(val version: String, val apkUrl: String) {
     companion object {
-        private const val REPO = "kjt7942/codexUsage"
+        private const val REPO = "kjt7942/ChatGPT-Usage"
         private const val ASSET = "ChatGPT-Usage.apk"
         private val releaseTag = Regex("""v(\d{1,5}\.\d{1,5}\.\d{1,5})""")
 
