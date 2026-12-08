@@ -113,6 +113,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
             },
         )
+        root.addView(
+            bodyText(getString(R.string.current_version, installedVersion()), color(R.color.text_secondary)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            },
+        )
         root.addView(spacer(18))
 
         val usageCard = card()
@@ -327,11 +332,14 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun installedVersion(): String =
+        packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
     private fun checkForUpdate(interactive: Boolean) {
         if (checkingUpdate) return
         checkingUpdate = true
         updateButton.isEnabled = false
-        val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        val currentVersion = installedVersion()
         updateExecutor.execute {
             val result = runCatching { GitHubUpdate.find(currentVersion) }
             runOnUiThread {

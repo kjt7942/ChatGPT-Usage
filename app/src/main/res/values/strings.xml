@@ -80,4 +80,5 @@
     <string name="widget_refresh">Refresh usage</string>
     <string name="widget_five_hours">5 hours</string>
     <string name="widget_week">Weekly</string>
+    <string name="current_version">Version %1$s</string>
 </resources>
