@@ -65,121 +65,70 @@
         </FrameLayout>
     </LinearLayout>
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_weight="1">
+
+        <ImageView
+            android:id="@+id/widget_five_ring"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
 
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center_horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
             android:orientation="vertical">
 
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="51dp">
-
-                <ImageView
-                    android:id="@+id/widget_five_ring"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:importantForAccessibility="no" />
-
-                <TextView
-                    android:id="@+id/widget_five_percent"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:text="@string/widget_empty_percent"
-                    android:textColor="@color/widget_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-
             <TextView
-                android:id="@+id/widget_five_label"
+                android:id="@+id/widget_five_percent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="@string/widget_five_hours"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_empty_percent"
                 android:textColor="@color/widget_primary"
-                android:textSize="11sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/widget_five_reset"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="2"
-                android:text="@string/widget_empty_percent"
-                android:textColor="@color/widget_secondary"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="51dp">
-
-                <ImageView
-                    android:id="@+id/widget_week_ring"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:importantForAccessibility="no" />
-
-                <TextView
-                    android:id="@+id/widget_week_percent"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:text="@string/widget_empty_percent"
-                    android:textColor="@color/widget_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/widget_week_label"
+                android:id="@+id/widget_week_percent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="@string/widget_week"
-                android:textColor="@color/widget_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_week_reset"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="2"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="@string/widget_empty_percent"
-                android:textColor="@color/widget_secondary"
-                android:textSize="10sp" />
+                android:textColor="@color/widget_primary"
+                android:textSize="11sp" />
         </LinearLayout>
-    </LinearLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/widget_five_reset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="@string/widget_empty_percent"
+        android:textColor="@color/widget_secondary"
+        android:textSize="10sp" />
+
+    <TextView
+        android:id="@+id/widget_week_reset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="@string/widget_empty_percent"
+        android:textColor="@color/widget_secondary"
+        android:textSize="10sp" />
+
     <TextView
         android:id="@+id/widget_status"
         android:layout_width="match_parent"

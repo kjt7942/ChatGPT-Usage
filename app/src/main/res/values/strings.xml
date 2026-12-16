@@ -95,4 +95,9 @@
     <string name="antigravity_widget_description">Antigravity quota usage</string>
     <string name="antigravity_title" translatable="false">Antigravity</string>
     <string name="antigravity_widget_name" translatable="false">Antigravity Usage</string>
+    <string name="all_widget_name" translatable="false">AI Usage</string>
+    <string name="all_widget_title" translatable="false">AI Usage</string>
+    <string name="gemini_title" translatable="false">Gemini</string>
+    <string name="all_widget_description">ChatGPT, Claude and Gemini usage</string>
+    <string name="all_add_widget">Add combined widget</string>
 </resources>

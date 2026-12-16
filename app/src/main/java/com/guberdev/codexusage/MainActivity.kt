@@ -275,6 +275,9 @@ class MainActivity : Activity() {
         root.addView(refreshButton)
         root.addView(actionButton(getString(R.string.add_tile)) { requestTile() })
         root.addView(actionButton("Add Home screen widget") { requestWidget(CodexUsageWidgetProvider::class.java) })
+        root.addView(actionButton(getString(R.string.all_add_widget)) {
+            requestWidget(AllUsageWidgetProvider::class.java)
+        })
         UsageFeed.values().forEach { feed ->
             val name = getString(feed.titleId)
             root.addView(actionButton(getString(R.string.feed_set_url, name)) { editFeedUrl(feed) })

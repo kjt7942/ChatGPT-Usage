@@ -86,4 +86,6 @@
     <string name="feed_window">%1$s: %2$s · %3$s</string>
     <string name="feed_add_widget">%1$s 위젯 추가</string>
     <string name="antigravity_widget_description">Antigravity 사용률</string>
+    <string name="all_widget_description">ChatGPT·Claude·Gemini 사용률</string>
+    <string name="all_add_widget">통합 위젯 추가</string>
 </resources>

@@ -9,9 +9,12 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import android.widget.RemoteViews
+import kotlin.math.PI
+import kotlin.math.sin
 
 internal object WidgetDisplay {
     const val FIVE_HOURS = 5 * 60 * 60L
@@ -69,6 +72,7 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val component = ComponentName(context, CodexUsageWidgetProvider::class.java)
             render(context, manager, manager.getAppWidgetIds(component), refreshFailed)
+            AllUsageWidgetProvider.updateAll(context)
         }
 
         private fun showRefreshing(context: Context) {
@@ -100,22 +104,13 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
             }
             widgetIds.forEach { widgetId ->
                 val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
-                    setTextViewText(R.id.widget_five_label, context.getString(R.string.widget_five_hours))
-                    setTextViewText(R.id.widget_week_label, context.getString(R.string.widget_week))
                     setContentDescription(R.id.widget_refresh_container, context.getString(R.string.widget_refresh))
                     setViewVisibility(R.id.widget_refresh, View.VISIBLE)
                     setViewVisibility(R.id.widget_refresh_progress, View.GONE)
                     setViewVisibility(R.id.widget_status, if (status == null) View.GONE else View.VISIBLE)
                     if (status != null) setTextViewText(R.id.widget_status, context.getString(status))
                     val now = System.currentTimeMillis() / 1_000
-                    showGauge(
-                        context, fiveHours, now,
-                        R.id.widget_five_ring, R.id.widget_five_percent, R.id.widget_five_reset,
-                    )
-                    showGauge(
-                        context, week, now,
-                        R.id.widget_week_ring, R.id.widget_week_percent, R.id.widget_week_reset,
-                    )
+                    showGauge(context, fiveHours, week, now)
                     val openApp = PendingIntent.getActivity(
                         context,
                         widgetId,
@@ -144,36 +139,75 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
     }
 }
 
+/** One gauge: the ring is the 5-hour usage, the water inside it is the weekly usage. */
 internal fun RemoteViews.showGauge(
     context: Context,
-    window: UsageWindow?,
+    fiveHour: UsageWindow?,
+    week: UsageWindow?,
     now: Long,
-    ringId: Int,
-    percentId: Int,
-    resetId: Int,
 ) {
-    val used = WidgetDisplay.usedPercent(window)
-    setImageViewBitmap(ringId, ring(context, used ?: 0))
-    setTextViewText(percentId, used?.let { "$it%" } ?: "—")
+    val fiveUsed = WidgetDisplay.usedPercent(fiveHour)
+    val weekUsed = WidgetDisplay.usedPercent(week)
+    val fiveLabel = context.getString(R.string.widget_five_hours)
+    val weekLabel = context.getString(R.string.widget_week)
     val korean = context.resources.configuration.locales[0].language == "ko"
-    setTextViewText(resetId, WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now, korean))
+    fun resetLine(label: String, window: UsageWindow?): String =
+        "$label: ${WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now, korean)}"
+
+    setImageViewBitmap(R.id.widget_five_ring, gauge(context, fiveUsed ?: 0, weekUsed ?: 0))
+    setTextViewText(R.id.widget_five_percent, fiveUsed?.let { "$it%" } ?: "—")
+    setTextViewText(R.id.widget_week_percent, "$weekLabel ${weekUsed?.let { "$it%" } ?: "—"}")
+    setTextViewText(R.id.widget_five_reset, resetLine(fiveLabel, fiveHour))
+    setTextViewText(R.id.widget_week_reset, resetLine(weekLabel, week))
 }
 
-private fun ring(context: Context, used: Int): Bitmap {
-    val size = 144
+private fun gauge(context: Context, ringUsed: Int, waterUsed: Int): Bitmap {
+    val size = 192
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
+    val accent = context.getColor(R.color.widget_accent)
+    if (waterUsed > 0) drawWater(canvas, size, waterUsed, accent)
+
     val bounds = RectF(10f, 10f, size - 10f, size - 10f)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 10f
+        strokeWidth = 12f
         strokeCap = Paint.Cap.ROUND
         color = context.getColor(R.color.widget_border)
     }
     canvas.drawOval(bounds, paint)
-    if (used > 0) {
-        paint.color = context.getColor(R.color.widget_accent)
-        canvas.drawArc(bounds, -90f, used * 3.6f, false, paint)
+    if (ringUsed > 0) {
+        paint.color = accent
+        canvas.drawArc(bounds, -90f, ringUsed * 3.6f, false, paint)
     }
     return bitmap
+}
+
+private fun drawWater(canvas: Canvas, size: Int, used: Int, color: Int) {
+    val inset = 22f
+    val diameter = size - inset * 2
+    val level = inset + diameter * (1f - used / 100f)
+    // A full circle has a flat surface, so that no gap shows at the top.
+    val wave = if (used >= 100) 0f else 5f
+    val surface = Path().apply {
+        moveTo(inset, level)
+        var x = inset
+        while (x <= size - inset) {
+            lineTo(x, level + wave * sin((x - inset) / diameter * 4f * PI.toFloat()))
+            x += 4f
+        }
+        lineTo(size - inset, size - inset)
+        lineTo(inset, size - inset)
+        close()
+    }
+    val circle = Path().apply { addCircle(size / 2f, size / 2f, diameter / 2f, Path.Direction.CW) }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        // Translucent so the percentages stay readable over the water.
+        alpha = 80
+    }
+    canvas.save()
+    canvas.clipPath(circle)
+    canvas.drawPath(surface, paint)
+    canvas.restore()
 }

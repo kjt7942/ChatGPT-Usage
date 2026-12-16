@@ -35,6 +35,7 @@ abstract class FeedWidgetProvider(private val feed: UsageFeed) : AppWidgetProvid
 
         fun updateAll(context: Context) {
             UsageFeed.values().forEach { render(context, it, providerClass(it)) }
+            AllUsageWidgetProvider.updateAll(context)
         }
 
         private fun render(context: Context, feed: UsageFeed, provider: Class<*>) {
@@ -58,12 +59,10 @@ abstract class FeedWidgetProvider(private val feed: UsageFeed) : AppWidgetProvid
                     setViewVisibility(R.id.widget_status, if (status == null) View.GONE else View.VISIBLE)
                     if (status != null) setTextViewText(R.id.widget_status, context.getString(status))
                     showGauge(
-                        context, UsageFeedParser.current(group?.fiveHour, now), now,
-                        R.id.widget_five_ring, R.id.widget_five_percent, R.id.widget_five_reset,
-                    )
-                    showGauge(
-                        context, UsageFeedParser.current(group?.week, now), now,
-                        R.id.widget_week_ring, R.id.widget_week_percent, R.id.widget_week_reset,
+                        context,
+                        UsageFeedParser.current(group?.fiveHour, now),
+                        UsageFeedParser.current(group?.week, now),
+                        now,
                     )
                     val openApp = PendingIntent.getActivity(
                         context,
