@@ -25,6 +25,8 @@ object RefreshCoordinator {
             return
         }
         executor.execute {
+            ClaudeStore(appContext).refresh()
+            ClaudeUsageWidgetProvider.updateAll(appContext)
             val result = runCatching { refreshBlocking(appContext) }
                 .getOrElse { RefreshResult.Error(friendlyMessage(appContext, it)) }
             refreshing.set(false)

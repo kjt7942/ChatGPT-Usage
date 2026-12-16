@@ -141,39 +141,39 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
                 manager.updateAppWidget(widgetId, views)
             }
         }
-
-        private fun RemoteViews.showGauge(
-            context: Context,
-            window: UsageWindow?,
-            now: Long,
-            ringId: Int,
-            percentId: Int,
-            resetId: Int,
-        ) {
-            val used = WidgetDisplay.usedPercent(window)
-            setImageViewBitmap(ringId, ring(context, used ?: 0))
-            setTextViewText(percentId, used?.let { "$it%" } ?: "—")
-            val korean = context.resources.configuration.locales[0].language == "ko"
-            setTextViewText(resetId, WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now, korean))
-        }
-
-        private fun ring(context: Context, used: Int): Bitmap {
-            val size = 144
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            val bounds = RectF(10f, 10f, size - 10f, size - 10f)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 10f
-                strokeCap = Paint.Cap.ROUND
-                color = context.getColor(R.color.widget_border)
-            }
-            canvas.drawOval(bounds, paint)
-            if (used > 0) {
-                paint.color = context.getColor(R.color.widget_accent)
-                canvas.drawArc(bounds, -90f, used * 3.6f, false, paint)
-            }
-            return bitmap
-        }
     }
+}
+
+internal fun RemoteViews.showGauge(
+    context: Context,
+    window: UsageWindow?,
+    now: Long,
+    ringId: Int,
+    percentId: Int,
+    resetId: Int,
+) {
+    val used = WidgetDisplay.usedPercent(window)
+    setImageViewBitmap(ringId, ring(context, used ?: 0))
+    setTextViewText(percentId, used?.let { "$it%" } ?: "—")
+    val korean = context.resources.configuration.locales[0].language == "ko"
+    setTextViewText(resetId, WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now, korean))
+}
+
+private fun ring(context: Context, used: Int): Bitmap {
+    val size = 144
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val bounds = RectF(10f, 10f, size - 10f, size - 10f)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 10f
+        strokeCap = Paint.Cap.ROUND
+        color = context.getColor(R.color.widget_border)
+    }
+    canvas.drawOval(bounds, paint)
+    if (used > 0) {
+        paint.color = context.getColor(R.color.widget_accent)
+        canvas.drawArc(bounds, -90f, used * 3.6f, false, paint)
+    }
+    return bitmap
 }

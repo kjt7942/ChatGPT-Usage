@@ -11,7 +11,7 @@ object RefreshTrigger {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (RefreshTrigger.shouldRefreshOnBroadcast(intent.action)) {
-            if (SecureTokenStore(context).load() == null) return
+            if (!hasUsageSource(context)) return
             val pendingResult = goAsync()
             RefreshCoordinator.refresh(context) { pendingResult.finish() }
             return
@@ -23,6 +23,7 @@ class BootReceiver : BroadcastReceiver() {
             UsageBackupJobService.schedule(context)
             NotificationHelper.showMonitor(context)
             CodexUsageWidgetProvider.updateAll(context)
+            ClaudeUsageWidgetProvider.updateAll(context)
         }
     }
 }

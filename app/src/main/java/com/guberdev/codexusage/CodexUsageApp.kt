@@ -24,7 +24,7 @@ class CodexUsageApp : Application() {
         connectivity.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    if (tracker.onAvailable() && SecureTokenStore(this@CodexUsageApp).load() != null) {
+                    if (tracker.onAvailable() && hasUsageSource(this@CodexUsageApp)) {
                         RefreshCoordinator.refresh(this@CodexUsageApp)
                     }
                 }

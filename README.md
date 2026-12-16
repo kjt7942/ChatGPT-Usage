@@ -4,6 +4,16 @@ Android home-screen widget for monitoring Codex usage. Based on [Codex Usage for
 
 Open **Actions → Build personal APK** to run the workflow and download `codex-usage-personal-debug`. Unzip the artifact and install `app-debug.apk` for testing. Sign in on the phone using the code displayed in the app, then add the widget. The build needs no ChatGPT credentials. The app uses the upstream usage endpoint and encrypts OAuth tokens on the device.
 
+## Claude usage
+
+The app does not sign in to Claude: Anthropic does not allow third-party apps to do that. Instead, `tools/claude_usage_collector.py` runs as part of the Claude Code status line on your computer and uploads only the 5-hour and weekly percentages and reset times.
+
+1. Create a secret gist containing a file named `claude-usage.json`, and put its id in `~/.config/claude-usage/gist_id`. The collector uploads with the signed-in `gh` CLI.
+2. In `~/.claude/settings.json`, set the status line command to run the collector: `python3 /path/to/tools/claude_usage_collector.py`. If you already have a status line, pass the same stdin to both.
+3. In the app, choose **Set Claude data address** and enter `https://gist.githubusercontent.com/<user>/<gist id>/raw/claude-usage.json`.
+
+Values update only while Claude Code is in use. A secret gist is unlisted, not private: anyone who has the address can read it.
+
 ## In-app updates
 
 The app checks the latest stable GitHub release when opened and on demand. It offers the release APK download, and Android confirms installation. The currently installed and new APK must use the same signing certificate and an increasing Android version code.

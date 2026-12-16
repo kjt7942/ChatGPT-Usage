@@ -17,6 +17,10 @@ Authentication and usage requests are sent directly from the device to `auth.ope
 
 OAuth tokens are encrypted on the device using Android Keystore. Usage information and preferences are stored locally. Android cloud backup and device-transfer backup are disabled for the app. Data is not sold, used for advertising, or shared by the developer.
 
+## Claude usage (optional)
+
+If you enter a Claude data address, the app downloads usage percentages and reset times from that HTTPS address. It sends no token or account data there and does not sign in to Claude.
+
 ## Retention and deletion
 
 Local data remains on the device until the user signs out, clears the app's storage, or uninstalls the app. Signing out removes the locally stored OAuth tokens and usage data. The app does not create or delete the user's OpenAI account.

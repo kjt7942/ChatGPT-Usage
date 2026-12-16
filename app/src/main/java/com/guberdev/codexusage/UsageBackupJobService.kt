@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
 
 class UsageBackupJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
-        if (SecureTokenStore(this).load() == null) {
+        if (!hasUsageSource(this)) {
             jobFinished(params, false)
             return false
         }

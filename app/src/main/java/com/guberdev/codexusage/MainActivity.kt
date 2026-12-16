@@ -24,6 +24,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -54,6 +55,8 @@ class MainActivity : Activity() {
     private lateinit var logoutButton: Button
     private lateinit var codePanel: LinearLayout
     private lateinit var codeText: TextView
+    private lateinit var claudeCard: LinearLayout
+    private lateinit var claudeText: TextView
     private var promotionButton: Button? = null
     private var pendingDeviceCode: DeviceCode? = null
     @Volatile private var destroyed = false
@@ -68,21 +71,25 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        if (SecureTokenStore(this).load() == null) return
+        if (!hasUsageSource(this)) return
         RefreshCoordinator.refresh(this) { result ->
-            if (!destroyed && result is RefreshResult.Success) render(result.snapshot)
+            if (destroyed) return@refresh
+            renderClaude()
+            if (result is RefreshResult.Success) render(result.snapshot)
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (SecureTokenStore(this).load() != null) {
+        if (hasUsageSource(this)) {
             UsageBackupJobService.schedule(this)
             NotificationHelper.showMonitor(this)
         }
         updatePromotionButton()
         render(UsageStore(this).load())
         CodexUsageWidgetProvider.updateAll(this)
+        renderClaude()
+        ClaudeUsageWidgetProvider.updateAll(this)
     }
 
     override fun onDestroy() {
@@ -203,8 +210,17 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = dp(12) },
         )
-        root.addView(spacer(14))
-
+        claudeCard = card().apply {
+            addView(sectionTitle(getString(R.string.claude_title)))
+            claudeText = bodyText(getString(R.string.claude_waiting), color(R.color.text_primary))
+            addView(claudeText)
+            visibility = View.GONE
+        }
+        root.addView(
+            claudeCard,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(12) },
+        )
         root.addView(spacer(14))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -256,7 +272,11 @@ class MainActivity : Activity() {
         root.addView(loginButton)
         root.addView(refreshButton)
         root.addView(actionButton(getString(R.string.add_tile)) { requestTile() })
-        root.addView(actionButton("Add Home screen widget") { requestWidget() })
+        root.addView(actionButton("Add Home screen widget") { requestWidget(CodexUsageWidgetProvider::class.java) })
+        root.addView(actionButton(getString(R.string.claude_set_url)) { editClaudeUrl() })
+        root.addView(actionButton(getString(R.string.claude_add_widget)) {
+            requestWidget(ClaudeUsageWidgetProvider::class.java)
+        })
         logoutButton = actionButton(getString(R.string.sign_out)) { confirmLogout() }
         root.addView(logoutButton)
         updateButton = actionButton(getString(R.string.check_update)) { checkForUpdate(interactive = true) }
@@ -470,14 +490,70 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun requestWidget() {
+    private fun requestWidget(providerClass: Class<*>) {
         val manager = getSystemService(AppWidgetManager::class.java)
-        val provider = ComponentName(this, CodexUsageWidgetProvider::class.java)
+        val provider = ComponentName(this, providerClass)
         if (manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(provider, null, null)) {
             Toast.makeText(this, getString(R.string.widget_choose), Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Add Codex Usage from your launcher's widget picker", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun editClaudeUrl() {
+        val store = ClaudeStore(this)
+        val input = EditText(this).apply {
+            setText(store.url.orEmpty())
+            hint = "https://"
+            setSingleLine()
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.claude_set_url))
+            .setMessage(getString(R.string.claude_url_help))
+            .setView(input)
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.isNotEmpty() && !ClaudeStore.isValidUrl(value)) {
+                    Toast.makeText(this, getString(R.string.claude_url_invalid), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                store.url = value.ifEmpty { null }
+                renderClaude()
+                ClaudeUsageWidgetProvider.updateAll(this)
+                if (hasUsageSource(this)) {
+                    UsageBackupJobService.schedule(this)
+                    RefreshCoordinator.refresh(this) { if (!destroyed) renderClaude() }
+                } else {
+                    UsageBackupJobService.cancel(this)
+                }
+            }
+            .show()
+    }
+
+    private fun renderClaude() {
+        val store = ClaudeStore(this)
+        claudeCard.visibility = if (store.url == null) View.GONE else View.VISIBLE
+        val snapshot = store.load()
+        if (snapshot == null) {
+            claudeText.text = getString(R.string.claude_waiting)
+            return
+        }
+        val now = System.currentTimeMillis() / 1_000
+        fun line(label: String, window: UsageWindow?): String {
+            val current = ClaudeUsageParser.current(window, now)
+            return getString(
+                R.string.claude_window,
+                label,
+                current?.let { getString(R.string.remaining, it.remainingPercent) } ?: "—",
+                getString(R.string.reset_at, UsageText.resetDate(current?.resetAtEpochSeconds)),
+            )
+        }
+        claudeText.text = listOf(
+            line(getString(R.string.widget_five_hours), snapshot.fiveHour),
+            line(getString(R.string.widget_week), snapshot.week),
+            getString(R.string.updated_at, UsageText.resetDate(snapshot.updatedAtEpochSeconds)),
+        ).joinToString("\n")
     }
 
     private fun confirmLogout() {
@@ -486,7 +562,7 @@ class MainActivity : Activity() {
             .setMessage("OAuth tokens will be removed only from this phone.")
             .setNegativeButton(getString(R.string.cancel), null)
             .setPositiveButton(getString(R.string.sign_out)) { _, _ ->
-                UsageBackupJobService.cancel(this)
+                if (ClaudeStore(this).url == null) UsageBackupJobService.cancel(this)
                 NotificationHelper.cancelMonitor(this)
                 SecureTokenStore(this).clear()
                 UsageStore(this).clear()
