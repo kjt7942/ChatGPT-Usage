@@ -14,7 +14,7 @@ The app does not sign in to Claude: Anthropic does not allow third-party apps to
 
 For Antigravity, sign in with `agy login`, then run `tools/antigravity_usage_collector.py` from cron (for example every 10 minutes). It reads `agy usage --json`, which makes no model call, and uploads `antigravity-usage.json` to the same gist. Enter that file's raw address under **Set Antigravity data address**. The widget shows the first quota group; the app lists all of them.
 
-Claude values update only while Claude Code is in use. A secret gist is unlisted, not private: anyone who has the address can read it.
+Claude values update while Claude Code is in use. To keep them current at other times, install `tools/claude_usage_collector.py` as `~/.config/claude-usage/collector.py` and run `tools/claude_usage_poll.py` from the same folder with cron (for example every 5 minutes). A secret gist is unlisted, not private: anyone who has the address can read it.
 
 ## In-app updates
 

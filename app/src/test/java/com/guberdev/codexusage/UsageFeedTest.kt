@@ -38,6 +38,12 @@ class UsageFeedTest {
     }
 
     @Test
+    fun addsCacheBustingQuery() {
+        assertEquals("https://example.com/a?t=5", FeedStore.uncached("https://example.com/a", 5_000))
+        assertEquals("https://example.com/a?x=1&t=5", FeedStore.uncached("https://example.com/a?x=1", 5_000))
+    }
+
+    @Test
     fun acceptsOnlyHttpsAddresses() {
         assertTrue(FeedStore.isValidUrl("https://example.com/claude-usage.json"))
         assertFalse(FeedStore.isValidUrl("http://example.com/claude-usage.json"))

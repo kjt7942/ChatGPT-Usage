@@ -72,7 +72,7 @@ class FeedStore(context: Context, feed: UsageFeed) {
     fun refresh(): Boolean {
         val address = url ?: return false
         return runCatching {
-            val body = CodexHttp.request(method = "GET", url = address)
+            val body = CodexHttp.request(method = "GET", url = uncached(address, System.currentTimeMillis()))
             UsageFeedParser.parse(body)
             // The address may have changed while the request was running.
             if (url == address) preferences.edit().putString(KEY_DATA, body).apply()
@@ -82,6 +82,10 @@ class FeedStore(context: Context, feed: UsageFeed) {
     companion object {
         private const val KEY_URL = "url"
         private const val KEY_DATA = "data"
+
+        /** Gists are cached for five minutes; a changing query gets the current file. */
+        fun uncached(address: String, nowMillis: Long): String =
+            address + (if ('?' in address) "&" else "?") + "t=" + nowMillis / 1_000
 
         fun isValidUrl(value: String): Boolean =
             runCatching { URL(value) }.getOrNull()

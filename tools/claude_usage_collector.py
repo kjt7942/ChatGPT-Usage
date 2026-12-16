@@ -21,6 +21,8 @@ UPLOADED = os.path.join(DIR, "uploaded.json")
 FILE_NAME = "claude-usage.json"
 MIN_UPLOAD_SECONDS = 60
 WINDOWS = ("five_hour", "seven_day")
+# /usage rounds reset times, so two reports of one window can differ slightly.
+SAME_WINDOW_SECONDS = 600
 
 
 def read_json(path):
@@ -54,8 +56,10 @@ def merge(previous, limits, now):
         except (KeyError, TypeError, ValueError):
             new = None
         if new and new["resets_at"] > now:
-            key = lambda w: (w["resets_at"], w["used_percentage"])
-            old = max(filter(None, (old, new)), key=key)
+            if not old or new["resets_at"] > old["resets_at"] + SAME_WINDOW_SECONDS:
+                old = new
+            elif new["resets_at"] >= old["resets_at"] - SAME_WINDOW_SECONDS:
+                old = max(old, new, key=lambda w: w["used_percentage"])
         if old:
             merged[name] = old
     return merged
@@ -71,7 +75,7 @@ def upload(state, now):
     unchanged = all(last.get(n) == state.get(n) for n in WINDOWS)
     age = now - last.get("updated_at", 0)
     # An unchanged value is re-sent now and then so the phone can tell it is current.
-    if not gist_id or age < MIN_UPLOAD_SECONDS or (unchanged and age < 900):
+    if not gist_id or age < MIN_UPLOAD_SECONDS or (unchanged and age < 240):
         return
     body = os.path.join(DIR, "upload.json")
     write_json(body, {"files": {FILE_NAME: {"content": json.dumps(state)}}})
