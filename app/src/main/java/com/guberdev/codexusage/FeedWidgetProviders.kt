@@ -9,13 +9,13 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 
-class ClaudeUsageWidgetProvider : AppWidgetProvider() {
+abstract class FeedWidgetProvider(private val feed: UsageFeed) : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        updateAll(context)
+        render(context, feed, javaClass)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -26,34 +26,43 @@ class ClaudeUsageWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val ACTION_REFRESH = "com.guberdev.codexusage.action.REFRESH_CLAUDE_WIDGET"
+        private const val ACTION_REFRESH = "com.guberdev.codexusage.action.REFRESH_FEED_WIDGET"
+
+        fun providerClass(feed: UsageFeed): Class<out FeedWidgetProvider> = when (feed) {
+            UsageFeed.CLAUDE -> ClaudeUsageWidgetProvider::class.java
+            UsageFeed.ANTIGRAVITY -> AntigravityUsageWidgetProvider::class.java
+        }
 
         fun updateAll(context: Context) {
+            UsageFeed.values().forEach { render(context, it, providerClass(it)) }
+        }
+
+        private fun render(context: Context, feed: UsageFeed, provider: Class<*>) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, ClaudeUsageWidgetProvider::class.java),
-            )
+            val ids = manager.getAppWidgetIds(ComponentName(context, provider))
             if (ids.isEmpty()) return
-            val store = ClaudeStore(context)
+            val store = FeedStore(context, feed)
             val snapshot = store.load()
+            // The widget has room for one quota group; the app lists all of them.
+            val group = snapshot?.groups?.firstOrNull()
             val now = System.currentTimeMillis() / 1_000
             val status = when {
-                store.url == null -> R.string.claude_widget_setup
+                store.url == null -> R.string.feed_widget_setup
                 snapshot == null -> R.string.widget_wait
                 else -> null
             }
             ids.forEach { widgetId ->
                 val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
-                    setTextViewText(R.id.widget_title, context.getString(R.string.claude_title))
+                    setTextViewText(R.id.widget_title, context.getString(feed.titleId))
                     setViewVisibility(R.id.widget_logo, View.GONE)
                     setViewVisibility(R.id.widget_status, if (status == null) View.GONE else View.VISIBLE)
                     if (status != null) setTextViewText(R.id.widget_status, context.getString(status))
                     showGauge(
-                        context, ClaudeUsageParser.current(snapshot?.fiveHour, now), now,
+                        context, UsageFeedParser.current(group?.fiveHour, now), now,
                         R.id.widget_five_ring, R.id.widget_five_percent, R.id.widget_five_reset,
                     )
                     showGauge(
-                        context, ClaudeUsageParser.current(snapshot?.week, now), now,
+                        context, UsageFeedParser.current(group?.week, now), now,
                         R.id.widget_week_ring, R.id.widget_week_percent, R.id.widget_week_reset,
                     )
                     val openApp = PendingIntent.getActivity(
@@ -69,8 +78,7 @@ class ClaudeUsageWidgetProvider : AppWidgetProvider() {
                         PendingIntent.getBroadcast(
                             context,
                             widgetId,
-                            Intent(context, ClaudeUsageWidgetProvider::class.java)
-                                .setAction(ACTION_REFRESH),
+                            Intent(context, provider).setAction(ACTION_REFRESH),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                         ),
                     )
@@ -80,3 +88,7 @@ class ClaudeUsageWidgetProvider : AppWidgetProvider() {
         }
     }
 }
+
+class ClaudeUsageWidgetProvider : FeedWidgetProvider(UsageFeed.CLAUDE)
+
+class AntigravityUsageWidgetProvider : FeedWidgetProvider(UsageFeed.ANTIGRAVITY)

@@ -81,5 +81,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/claude_usage_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".AntigravityUsageWidgetProvider"
+            android:exported="false"
+            android:label="@string/antigravity_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/antigravity_usage_widget_info" />
+        </receiver>
     </application>
 </manifest>

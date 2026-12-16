@@ -4,7 +4,7 @@ Android home-screen widget for monitoring Codex usage. Based on [Codex Usage for
 
 Open **Actions → Build personal APK** to run the workflow and download `codex-usage-personal-debug`. Unzip the artifact and install `app-debug.apk` for testing. Sign in on the phone using the code displayed in the app, then add the widget. The build needs no ChatGPT credentials. The app uses the upstream usage endpoint and encrypts OAuth tokens on the device.
 
-## Claude usage
+## Claude and Antigravity usage
 
 The app does not sign in to Claude: Anthropic does not allow third-party apps to do that. Instead, `tools/claude_usage_collector.py` runs as part of the Claude Code status line on your computer and uploads only the 5-hour and weekly percentages and reset times.
 
@@ -12,7 +12,9 @@ The app does not sign in to Claude: Anthropic does not allow third-party apps to
 2. In `~/.claude/settings.json`, set the status line command to run the collector: `python3 /path/to/tools/claude_usage_collector.py`. If you already have a status line, pass the same stdin to both.
 3. In the app, choose **Set Claude data address** and enter `https://gist.githubusercontent.com/<user>/<gist id>/raw/claude-usage.json`.
 
-Values update only while Claude Code is in use. A secret gist is unlisted, not private: anyone who has the address can read it.
+For Antigravity, sign in with `agy login`, then run `tools/antigravity_usage_collector.py` from cron (for example every 10 minutes). It reads `agy usage --json`, which makes no model call, and uploads `antigravity-usage.json` to the same gist. Enter that file's raw address under **Set Antigravity data address**. The widget shows the first quota group; the app lists all of them.
+
+Claude values update only while Claude Code is in use. A secret gist is unlisted, not private: anyone who has the address can read it.
 
 ## In-app updates
 

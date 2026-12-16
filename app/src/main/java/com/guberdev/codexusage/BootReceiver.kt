@@ -23,7 +23,7 @@ class BootReceiver : BroadcastReceiver() {
             UsageBackupJobService.schedule(context)
             NotificationHelper.showMonitor(context)
             CodexUsageWidgetProvider.updateAll(context)
-            ClaudeUsageWidgetProvider.updateAll(context)
+            FeedWidgetProvider.updateAll(context)
         }
     }
 }

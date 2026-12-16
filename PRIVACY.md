@@ -17,9 +17,9 @@ Authentication and usage requests are sent directly from the device to `auth.ope
 
 OAuth tokens are encrypted on the device using Android Keystore. Usage information and preferences are stored locally. Android cloud backup and device-transfer backup are disabled for the app. Data is not sold, used for advertising, or shared by the developer.
 
-## Claude usage (optional)
+## Claude and Antigravity usage (optional)
 
-If you enter a Claude data address, the app downloads usage percentages and reset times from that HTTPS address. It sends no token or account data there and does not sign in to Claude.
+If you enter a Claude or Antigravity data address, the app downloads usage percentages and reset times from that HTTPS address. It sends no token or account data there and does not sign in to those services.
 
 ## Retention and deletion
 

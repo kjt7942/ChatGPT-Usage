@@ -77,12 +77,13 @@
     <string name="widget_week">주간</string>
     <string name="current_version">현재 버전 %1$s</string>
     <string name="claude_widget_description">Claude 5시간·주간 사용률</string>
-    <string name="claude_widget_setup">앱에서 설정하세요</string>
-    <string name="claude_set_url">Claude 데이터 주소 설정</string>
-    <string name="claude_url_help">PC 수집 스크립트가 올리는 claude-usage.json의 HTTPS 주소입니다. 비우면 Claude 표시를 끕니다.</string>
-    <string name="claude_url_invalid">https:// 주소를 입력하세요</string>
-    <string name="claude_waiting">아직 받은 데이터가 없습니다</string>
-    <string name="claude_window">%1$s: %2$s · %3$s</string>
-    <string name="claude_add_widget">Claude 위젯 추가</string>
     <string name="save">저장</string>
+    <string name="feed_widget_setup">앱에서 설정하세요</string>
+    <string name="feed_set_url">%1$s 데이터 주소 설정</string>
+    <string name="feed_url_help">PC 수집 스크립트가 올리는 사용량 파일의 HTTPS 주소입니다. 비우면 표시를 끕니다.</string>
+    <string name="feed_url_invalid">https:// 주소를 입력하세요</string>
+    <string name="feed_waiting">아직 받은 데이터가 없습니다</string>
+    <string name="feed_window">%1$s: %2$s · %3$s</string>
+    <string name="feed_add_widget">%1$s 위젯 추가</string>
+    <string name="antigravity_widget_description">Antigravity 사용률</string>
 </resources>

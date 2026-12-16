@@ -25,8 +25,8 @@ object RefreshCoordinator {
             return
         }
         executor.execute {
-            ClaudeStore(appContext).refresh()
-            ClaudeUsageWidgetProvider.updateAll(appContext)
+            UsageFeed.values().forEach { FeedStore(appContext, it).refresh() }
+            FeedWidgetProvider.updateAll(appContext)
             val result = runCatching { refreshBlocking(appContext) }
                 .getOrElse { RefreshResult.Error(friendlyMessage(appContext, it)) }
             refreshing.set(false)

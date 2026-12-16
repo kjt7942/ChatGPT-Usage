@@ -84,12 +84,15 @@
     <string name="claude_title" translatable="false">Claude</string>
     <string name="claude_widget_name" translatable="false">Claude Usage</string>
     <string name="claude_widget_description">Claude 5-hour and weekly usage</string>
-    <string name="claude_widget_setup">Set up in the app</string>
-    <string name="claude_set_url">Set Claude data address</string>
-    <string name="claude_url_help">HTTPS address of the claude-usage.json uploaded by the collector on your computer. Leave empty to turn Claude off.</string>
-    <string name="claude_url_invalid">Enter an https:// address</string>
-    <string name="claude_waiting">No data received yet</string>
-    <string name="claude_window">%1$s: %2$s · %3$s</string>
-    <string name="claude_add_widget">Add Claude widget</string>
     <string name="save">Save</string>
+    <string name="feed_widget_setup">Set up in the app</string>
+    <string name="feed_set_url">Set %1$s data address</string>
+    <string name="feed_url_help">HTTPS address of the usage file uploaded by the collector on your computer. Leave empty to turn it off.</string>
+    <string name="feed_url_invalid">Enter an https:// address</string>
+    <string name="feed_waiting">No data received yet</string>
+    <string name="feed_window">%1$s: %2$s · %3$s</string>
+    <string name="feed_add_widget">Add %1$s widget</string>
+    <string name="antigravity_widget_description">Antigravity quota usage</string>
+    <string name="antigravity_title" translatable="false">Antigravity</string>
+    <string name="antigravity_widget_name" translatable="false">Antigravity Usage</string>
 </resources>

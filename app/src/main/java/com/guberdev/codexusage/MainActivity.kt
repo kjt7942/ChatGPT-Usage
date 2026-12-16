@@ -55,8 +55,7 @@ class MainActivity : Activity() {
     private lateinit var logoutButton: Button
     private lateinit var codePanel: LinearLayout
     private lateinit var codeText: TextView
-    private lateinit var claudeCard: LinearLayout
-    private lateinit var claudeText: TextView
+    private val feedCards = mutableMapOf<UsageFeed, Pair<LinearLayout, TextView>>()
     private var promotionButton: Button? = null
     private var pendingDeviceCode: DeviceCode? = null
     @Volatile private var destroyed = false
@@ -74,7 +73,7 @@ class MainActivity : Activity() {
         if (!hasUsageSource(this)) return
         RefreshCoordinator.refresh(this) { result ->
             if (destroyed) return@refresh
-            renderClaude()
+            renderFeeds()
             if (result is RefreshResult.Success) render(result.snapshot)
         }
     }
@@ -88,8 +87,8 @@ class MainActivity : Activity() {
         updatePromotionButton()
         render(UsageStore(this).load())
         CodexUsageWidgetProvider.updateAll(this)
-        renderClaude()
-        ClaudeUsageWidgetProvider.updateAll(this)
+        renderFeeds()
+        FeedWidgetProvider.updateAll(this)
     }
 
     override fun onDestroy() {
@@ -210,17 +209,20 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = dp(12) },
         )
-        claudeCard = card().apply {
-            addView(sectionTitle(getString(R.string.claude_title)))
-            claudeText = bodyText(getString(R.string.claude_waiting), color(R.color.text_primary))
-            addView(claudeText)
-            visibility = View.GONE
+        UsageFeed.values().forEach { feed ->
+            val body = bodyText(getString(R.string.feed_waiting), color(R.color.text_primary))
+            val feedCard = card().apply {
+                addView(sectionTitle(getString(feed.titleId)))
+                addView(body)
+                visibility = View.GONE
+            }
+            feedCards[feed] = feedCard to body
+            root.addView(
+                feedCard,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(12) },
+            )
         }
-        root.addView(
-            claudeCard,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(12) },
-        )
         root.addView(spacer(14))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -273,10 +275,13 @@ class MainActivity : Activity() {
         root.addView(refreshButton)
         root.addView(actionButton(getString(R.string.add_tile)) { requestTile() })
         root.addView(actionButton("Add Home screen widget") { requestWidget(CodexUsageWidgetProvider::class.java) })
-        root.addView(actionButton(getString(R.string.claude_set_url)) { editClaudeUrl() })
-        root.addView(actionButton(getString(R.string.claude_add_widget)) {
-            requestWidget(ClaudeUsageWidgetProvider::class.java)
-        })
+        UsageFeed.values().forEach { feed ->
+            val name = getString(feed.titleId)
+            root.addView(actionButton(getString(R.string.feed_set_url, name)) { editFeedUrl(feed) })
+            root.addView(actionButton(getString(R.string.feed_add_widget, name)) {
+                requestWidget(FeedWidgetProvider.providerClass(feed))
+            })
+        }
         logoutButton = actionButton(getString(R.string.sign_out)) { confirmLogout() }
         root.addView(logoutButton)
         updateButton = actionButton(getString(R.string.check_update)) { checkForUpdate(interactive = true) }
@@ -500,30 +505,30 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun editClaudeUrl() {
-        val store = ClaudeStore(this)
+    private fun editFeedUrl(feed: UsageFeed) {
+        val store = FeedStore(this, feed)
         val input = EditText(this).apply {
             setText(store.url.orEmpty())
             hint = "https://"
             setSingleLine()
         }
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.claude_set_url))
-            .setMessage(getString(R.string.claude_url_help))
+            .setTitle(getString(R.string.feed_set_url, getString(feed.titleId)))
+            .setMessage(getString(R.string.feed_url_help))
             .setView(input)
             .setNegativeButton(getString(R.string.cancel), null)
             .setPositiveButton(getString(R.string.save)) { _, _ ->
                 val value = input.text.toString().trim()
-                if (value.isNotEmpty() && !ClaudeStore.isValidUrl(value)) {
-                    Toast.makeText(this, getString(R.string.claude_url_invalid), Toast.LENGTH_SHORT).show()
+                if (value.isNotEmpty() && !FeedStore.isValidUrl(value)) {
+                    Toast.makeText(this, getString(R.string.feed_url_invalid), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 store.url = value.ifEmpty { null }
-                renderClaude()
-                ClaudeUsageWidgetProvider.updateAll(this)
+                renderFeeds()
+                FeedWidgetProvider.updateAll(this)
                 if (hasUsageSource(this)) {
                     UsageBackupJobService.schedule(this)
-                    RefreshCoordinator.refresh(this) { if (!destroyed) renderClaude() }
+                    RefreshCoordinator.refresh(this) { if (!destroyed) renderFeeds() }
                 } else {
                     UsageBackupJobService.cancel(this)
                 }
@@ -531,29 +536,34 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun renderClaude() {
-        val store = ClaudeStore(this)
-        claudeCard.visibility = if (store.url == null) View.GONE else View.VISIBLE
-        val snapshot = store.load()
-        if (snapshot == null) {
-            claudeText.text = getString(R.string.claude_waiting)
-            return
-        }
+    private fun renderFeeds() {
         val now = System.currentTimeMillis() / 1_000
-        fun line(label: String, window: UsageWindow?): String {
-            val current = ClaudeUsageParser.current(window, now)
+        fun line(label: String, window: UsageWindow): String {
+            val current = UsageFeedParser.current(window, now)
             return getString(
-                R.string.claude_window,
+                R.string.feed_window,
                 label,
                 current?.let { getString(R.string.remaining, it.remainingPercent) } ?: "—",
                 getString(R.string.reset_at, UsageText.resetDate(current?.resetAtEpochSeconds)),
             )
         }
-        claudeText.text = listOf(
-            line(getString(R.string.widget_five_hours), snapshot.fiveHour),
-            line(getString(R.string.widget_week), snapshot.week),
-            getString(R.string.updated_at, UsageText.resetDate(snapshot.updatedAtEpochSeconds)),
-        ).joinToString("\n")
+        feedCards.forEach { (feed, views) ->
+            val (feedCard, body) = views
+            val store = FeedStore(this, feed)
+            feedCard.visibility = if (store.url == null) View.GONE else View.VISIBLE
+            val snapshot = store.load()
+            body.text = if (snapshot == null) getString(R.string.feed_waiting) else {
+                val groups = snapshot.groups.flatMap { group ->
+                    listOfNotNull(
+                        group.name,
+                        group.fiveHour?.let { line(getString(R.string.widget_five_hours), it) },
+                        group.week?.let { line(getString(R.string.widget_week), it) },
+                    )
+                }
+                val updated = getString(R.string.updated_at, UsageText.resetDate(snapshot.updatedAtEpochSeconds))
+                (groups + updated).joinToString("\n")
+            }
+        }
     }
 
     private fun confirmLogout() {
@@ -562,7 +572,7 @@ class MainActivity : Activity() {
             .setMessage("OAuth tokens will be removed only from this phone.")
             .setNegativeButton(getString(R.string.cancel), null)
             .setPositiveButton(getString(R.string.sign_out)) { _, _ ->
-                if (ClaudeStore(this).url == null) UsageBackupJobService.cancel(this)
+                if (UsageFeed.values().all { FeedStore(this, it).url == null }) UsageBackupJobService.cancel(this)
                 NotificationHelper.cancelMonitor(this)
                 SecureTokenStore(this).clear()
                 UsageStore(this).clear()
