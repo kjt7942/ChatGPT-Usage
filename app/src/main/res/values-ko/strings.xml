@@ -71,12 +71,12 @@
     <string name="timeout">사용량 조회 시간이 초과되었습니다</string>
     <string name="connection_error">사용량 서버에 연결할 수 없습니다</string>
     <string name="refresh_error">사용량을 새로고침할 수 없습니다</string>
-    <string name="widget_description">Codex 5시간·주간 잔여량</string>
+    <string name="widget_description">Codex 5시간 사용률·주간 잔여량</string>
     <string name="widget_refresh">사용량 새로고침</string>
     <string name="widget_five_hours">5시간</string>
     <string name="widget_week">주간</string>
     <string name="current_version">현재 버전 %1$s</string>
-    <string name="claude_widget_description">Claude 5시간·주간 잔여량</string>
+    <string name="claude_widget_description">Claude 5시간 사용률·주간 잔여량</string>
     <string name="save">저장</string>
     <string name="feed_widget_setup">앱에서 설정하세요</string>
     <string name="feed_set_url">%1$s 데이터 주소 설정</string>
@@ -95,4 +95,6 @@
     <string name="pace_line_label">주간 속도 점선</string>
     <string name="pace_text_label">주간 여유·부족 글자</string>
     <string name="pace_help">이번 주 평균 속도로 초기화까지 버티는지 보여줍니다. 점선은 고르게 쓸 때의 높이이고, 물이 그 아래면 주황색이 됩니다. 주간 시작 하루 뒤부터 표시합니다.</string>
+    <string name="pace_unused">사용 안 함</string>
+    <string name="pace_measuring">측정 중</string>
 </resources>

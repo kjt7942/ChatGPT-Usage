@@ -141,14 +141,14 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** One gauge: the ring is what is left of the 5-hour limit, the water is what is left of the week. */
+/** One gauge: the ring is what is used of the 5-hour limit, the water is what is left of the week. */
 internal fun RemoteViews.showGauge(
     context: Context,
     fiveHour: UsageWindow?,
     week: UsageWindow?,
     now: Long,
 ) {
-    val fiveLeft = WidgetDisplay.remainingPercent(fiveHour)
+    val fiveUsed = WidgetDisplay.remainingPercent(fiveHour)?.let { 100 - it }
     val weekLeft = WidgetDisplay.remainingPercent(week)
     val fiveLabel = context.getString(R.string.widget_five_hours)
     val weekLabel = context.getString(R.string.widget_week)
@@ -163,35 +163,36 @@ internal fun RemoteViews.showGauge(
         R.id.widget_five_ring,
         gauge(
             context,
-            fiveLeft ?: 0,
+            fiveUsed ?: 0,
             weekLeft ?: 0,
             paceMark = pace?.timeLeftPercent?.takeIf { settings.paceLine },
             short = short && settings.paceLine,
         ),
     )
-    setViewVisibility(R.id.widget_pace, if (pace != null && settings.paceText) View.VISIBLE else View.GONE)
-    if (pace != null && settings.paceText) {
-        val shortSeconds = pace.shortSeconds
-        setTextViewText(
-            R.id.widget_pace,
-            if (shortSeconds == null) {
-                context.getString(R.string.pace_spare, pace.sparePercent)
-            } else {
-                context.getString(R.string.pace_short, WidgetDisplay.resetRemaining(now + shortSeconds, now, korean))
-            },
-        )
-        setTextColor(
-            R.id.widget_pace,
-            context.getColor(if (short) R.color.widget_warning else R.color.widget_secondary),
-        )
-    }
-    setTextViewText(R.id.widget_five_percent, fiveLeft?.let { "$it%" } ?: "—")
+    // The row stays even without a pace, so that all gauges keep the same size.
+    setViewVisibility(R.id.widget_pace, if (settings.paceText) View.VISIBLE else View.GONE)
+    val shortSeconds = pace?.shortSeconds
+    setTextViewText(
+        R.id.widget_pace,
+        when {
+            week == null -> "—"
+            weekLeft == 100 -> context.getString(R.string.pace_unused)
+            pace == null -> context.getString(R.string.pace_measuring)
+            shortSeconds == null -> context.getString(R.string.pace_spare, pace.sparePercent)
+            else -> context.getString(R.string.pace_short, WidgetDisplay.resetRemaining(now + shortSeconds, now, korean))
+        },
+    )
+    setTextColor(
+        R.id.widget_pace,
+        context.getColor(if (short) R.color.widget_warning else R.color.widget_secondary),
+    )
+    setTextViewText(R.id.widget_five_percent, fiveUsed?.let { "$it%" } ?: "—")
     setTextViewText(R.id.widget_week_percent, "$weekLabel ${weekLeft?.let { "$it%" } ?: "—"}")
     setTextViewText(R.id.widget_five_reset, resetLine(fiveLabel, fiveHour))
     setTextViewText(R.id.widget_week_reset, resetLine(weekLabel, week))
 }
 
-private fun gauge(context: Context, ringLeft: Int, waterLeft: Int, paceMark: Int?, short: Boolean): Bitmap {
+private fun gauge(context: Context, ringUsed: Int, waterLeft: Int, paceMark: Int?, short: Boolean): Bitmap {
     val size = 192
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -208,9 +209,9 @@ private fun gauge(context: Context, ringLeft: Int, waterLeft: Int, paceMark: Int
         color = context.getColor(R.color.widget_border)
     }
     canvas.drawOval(bounds, paint)
-    if (ringLeft > 0) {
+    if (ringUsed > 0) {
         paint.color = accent
-        canvas.drawArc(bounds, -90f, ringLeft * 3.6f, false, paint)
+        canvas.drawArc(bounds, -90f, ringUsed * 3.6f, false, paint)
     }
     return bitmap
 }

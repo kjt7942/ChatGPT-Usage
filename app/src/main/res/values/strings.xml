@@ -107,4 +107,6 @@
     <string name="pace_line_label">Weekly pace line</string>
     <string name="pace_text_label">Weekly pace message</string>
     <string name="pace_help">Compares the week so far with the time until its reset. The line marks an even pace; water below it turns orange. Shown from the second day of the week.</string>
+    <string name="pace_unused">Not used</string>
+    <string name="pace_measuring">Measuring</string>
 </resources>
