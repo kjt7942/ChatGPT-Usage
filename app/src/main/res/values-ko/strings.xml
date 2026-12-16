@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="icon_description">OpenAI Codex 사용량 아이콘</string>
-    <string name="unofficial_app">OpenAI Codex 사용량을 확인하는 비공식 앱</string>
+    <string name="unofficial_app">ChatGPT·Claude·Antigravity 사용량을 확인하는 비공식 앱</string>
     <string name="current_balance">현재 잔여 사용량</string>
     <string name="reset_empty">초기화 —</string>
     <string name="not_updated">아직 갱신되지 않았습니다</string>
@@ -88,4 +88,5 @@
     <string name="antigravity_widget_description">Antigravity 사용률</string>
     <string name="all_widget_description">ChatGPT·Claude·Gemini 사용률</string>
     <string name="all_add_widget">통합 위젯 추가</string>
+    <string name="main_title">AI 사용량 조회</string>
 </resources>

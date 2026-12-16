@@ -36,8 +36,8 @@ class MainActivityBalanceTest {
                 if (view is ViewGroup) for (index in 0 until view.childCount) collect(view.getChildAt(index))
             }
             instrumentation.runOnMainSync { collect(activity.window.decorView) }
-            assertTrue("Primary window is not named by its time period: $labels", labels.contains("5-hour balance"))
-            assertTrue("Weekly balance is not clearly labeled: $labels", labels.contains("Weekly balance"))
+            assertTrue("Primary window is not named by its time period: $labels", labels.contains("5h"))
+            assertTrue("Weekly balance is not clearly labeled: $labels", labels.contains("Weekly"))
             assertTrue("Weekly remaining percentage is missing: $labels", labels.contains("40% remaining"))
         } finally {
             instrumentation.runOnMainSync { activity.finish() }

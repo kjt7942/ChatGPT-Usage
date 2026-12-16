@@ -39,23 +39,14 @@ class MainActivity : Activity() {
     private lateinit var updateButton: Button
     private var checkingUpdate = false
     private val executor = Executors.newSingleThreadExecutor()
-    private lateinit var percentText: TextView
-    private lateinit var resetText: TextView
-    private lateinit var updatedText: TextView
+    private lateinit var chatGptBody: LinearLayout
     private lateinit var statusText: TextView
-    private lateinit var progress: ProgressBar
-    private lateinit var primaryTitleText: TextView
-    private lateinit var weeklyBalanceCard: LinearLayout
-    private lateinit var weeklyPercentText: TextView
-    private lateinit var weeklyProgress: ProgressBar
-    private lateinit var weeklyResetText: TextView
-    private lateinit var additionalContainer: LinearLayout
     private lateinit var loginButton: Button
     private lateinit var refreshButton: Button
     private lateinit var logoutButton: Button
     private lateinit var codePanel: LinearLayout
     private lateinit var codeText: TextView
-    private val feedCards = mutableMapOf<UsageFeed, Pair<LinearLayout, TextView>>()
+    private val feedBodies = mutableMapOf<UsageFeed, LinearLayout>()
     private var promotionButton: Button? = null
     private var pendingDeviceCode: DeviceCode? = null
     @Volatile private var destroyed = false
@@ -113,7 +104,7 @@ class MainActivity : Activity() {
             },
             LinearLayout.LayoutParams(dp(96), dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL },
         )
-        root.addView(title(getString(R.string.app_name)))
+        root.addView(title(getString(R.string.main_title)))
         root.addView(
             bodyText(getString(R.string.unofficial_app), color(R.color.text_secondary)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -126,103 +117,14 @@ class MainActivity : Activity() {
         )
         root.addView(spacer(18))
 
-        val usageCard = card()
-        primaryTitleText = sectionTitle(getString(R.string.current_balance)).apply {
-            textSize = 16f
-            setTextColor(color(R.color.theme_accent))
-            setPadding(0, 0, 0, dp(2))
+        fun addFeedCard(feed: UsageFeed) {
+            feedBodies[feed] = usageCard(root, getString(feed.titleId), feed.logoId)
         }
-        usageCard.addView(primaryTitleText)
-        percentText = TextView(this).apply {
-            text = "—"
-            textSize = 48f
-            setTextColor(color(R.color.text_primary))
-            setTypeface(typeface, Typeface.BOLD)
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        usageCard.addView(percentText)
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = 0
-            progressTintList = ColorStateList.valueOf(color(R.color.theme_accent))
-            progressBackgroundTintList = ColorStateList.valueOf(color(R.color.screen_background))
-        }
-        usageCard.addView(
-            progress,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16)).apply {
-                topMargin = dp(14)
-                bottomMargin = dp(14)
-            },
-        )
-        resetText = bodyText(getString(R.string.reset_empty), color(R.color.text_primary))
-        updatedText = bodyText(getString(R.string.not_updated), color(R.color.text_secondary))
+        addFeedCard(UsageFeed.CLAUDE)
+        chatGptBody = usageCard(root, getString(R.string.widget_title), R.drawable.ic_chatgpt_blossom)
         statusText = bodyText(getString(R.string.sign_in), color(R.color.theme_accent))
-        usageCard.addView(resetText)
-        usageCard.addView(updatedText)
-        usageCard.addView(statusText)
-        additionalContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        usageCard.addView(additionalContainer)
-        root.addView(usageCard)
-
-        weeklyBalanceCard = card().apply {
-            val header = LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                orientation = LinearLayout.HORIZONTAL
-            }
-            header.addView(
-                sectionTitle(getString(R.string.weekly_balance)).apply {
-                    textSize = 18f
-                    setTextColor(color(R.color.text_primary))
-                    setPadding(0, 0, 0, 0)
-                },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-            )
-            weeklyPercentText = TextView(this@MainActivity).apply {
-                text = "—"
-                textSize = 20f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(color(R.color.theme_accent))
-            }
-            header.addView(weeklyPercentText)
-            addView(header)
-            weeklyProgress = ProgressBar(
-                this@MainActivity,
-                null,
-                android.R.attr.progressBarStyleHorizontal,
-            ).apply {
-                max = 100
-                progressTintList = ColorStateList.valueOf(color(R.color.theme_accent))
-                progressBackgroundTintList = ColorStateList.valueOf(color(R.color.screen_background))
-            }
-            addView(
-                weeklyProgress,
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(12)).apply {
-                    topMargin = dp(12)
-                },
-            )
-            weeklyResetText = bodyText(getString(R.string.reset_empty), color(R.color.text_secondary))
-            addView(weeklyResetText)
-            visibility = View.GONE
-        }
-        root.addView(
-            weeklyBalanceCard,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(12) },
-        )
-        UsageFeed.values().forEach { feed ->
-            val body = bodyText(getString(R.string.feed_waiting), color(R.color.text_primary))
-            val feedCard = card().apply {
-                addView(sectionTitle(getString(feed.titleId)))
-                addView(body)
-                visibility = View.GONE
-            }
-            feedCards[feed] = feedCard to body
-            root.addView(
-                feedCard,
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = dp(12) },
-            )
-        }
+        (chatGptBody.parent as LinearLayout).addView(statusText)
+        addFeedCard(UsageFeed.ANTIGRAVITY)
         root.addView(spacer(14))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -418,56 +320,93 @@ class MainActivity : Activity() {
             runCatching { JwtClaims.parse(tokens.idToken).email }.getOrNull()?.let { getString(R.string.signed_in_email, it) }
                 ?: getString(R.string.signed_in)
         }
+        chatGptBody.removeAllViews()
         if (snapshot == null) {
-            primaryTitleText.text = getString(R.string.current_balance)
-            percentText.text = "—"
-            progress.progress = 0
-            progress.contentDescription = getString(R.string.balance_unavailable)
-            resetText.text = getString(R.string.reset_empty)
-            updatedText.text = getString(R.string.not_updated)
-            additionalContainer.removeAllViews()
-            weeklyBalanceCard.visibility = View.GONE
+            chatGptBody.addView(bodyText(getString(R.string.not_updated), color(R.color.text_secondary)))
             return
         }
-        primaryTitleText.text = if (snapshot.primary.windowSeconds == null) getString(R.string.current_balance)
-            else getString(R.string.balance_format, periodName(snapshot.primary.windowSeconds))
-        percentText.text = "${snapshot.primary.remainingPercent}%"
-        progress.progress = snapshot.primary.remainingPercent
-        progress.contentDescription =
-            getString(R.string.balance_desc, primaryTitleText.text, snapshot.primary.remainingPercent)
-        resetText.text = getString(R.string.reset_at, UsageText.resetDate(snapshot.primary.resetAtEpochSeconds))
-        updatedText.text = getString(R.string.updated_at, UsageText.resetDate(snapshot.fetchedAtEpochMillis / 1000L))
-        additionalContainer.removeAllViews()
-        snapshot.secondary?.let { window ->
-            weeklyBalanceCard.visibility = View.VISIBLE
-            weeklyPercentText.text = getString(R.string.remaining, window.remainingPercent)
-            weeklyProgress.progress = window.remainingPercent.coerceIn(0, 100)
-            weeklyProgress.contentDescription = getString(R.string.balance_desc, getString(R.string.weekly_balance), window.remainingPercent)
-            weeklyResetText.text = getString(R.string.reset_at, UsageText.resetDate(window.resetAtEpochSeconds))
-        } ?: run {
-            weeklyBalanceCard.visibility = View.GONE
-        }
+        listOfNotNull(snapshot.primary, snapshot.secondary)
+            .sortedBy { it.windowSeconds ?: Long.MAX_VALUE }
+            .forEach { addUsageRow(chatGptBody, periodName(it.windowSeconds), it) }
         snapshot.additionalLimits.forEach { limit ->
-            additionalContainer.addView(spacer(14))
-            additionalContainer.addView(
-                bodyText(limit.name ?: UsageText.featureName(limit.feature), color(R.color.theme_accent)).apply {
-                    textSize = 17f
-                    setTypeface(typeface, Typeface.BOLD)
-                },
-            )
-            limit.windows.sortedBy { it.windowSeconds ?: Long.MAX_VALUE }.forEach { window ->
-                additionalContainer.addView(
-                    bodyText(
-                        getString(R.string.extra_window, periodName(window.windowSeconds), window.remainingPercent,
-                            getString(R.string.reset_at, UsageText.resetDate(window.resetAtEpochSeconds))),
-                        color(R.color.text_primary),
-                    ),
-                )
-            }
+            chatGptBody.addView(groupTitle(limit.name ?: UsageText.featureName(limit.feature)))
+            limit.windows.sortedBy { it.windowSeconds ?: Long.MAX_VALUE }
+                .forEach { addUsageRow(chatGptBody, periodName(it.windowSeconds), it) }
         }
         snapshot.creditBalance?.let {
-            additionalContainer.addView(bodyText(getString(R.string.credits, it), color(R.color.text_primary)))
+            chatGptBody.addView(bodyText(getString(R.string.credits, it), color(R.color.text_primary)))
         }
+        addUpdatedAt(chatGptBody, snapshot.fetchedAtEpochMillis / 1000L)
+    }
+
+    /** Adds a titled card to the screen and returns the container for its usage rows. */
+    private fun usageCard(root: LinearLayout, name: String, logoId: Int): LinearLayout {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val container = card()
+        container.addView(
+            sectionTitle(name).apply {
+                val logo = getDrawable(logoId)?.apply { setBounds(0, 0, dp(28), dp(28)) }
+                setCompoundDrawablesRelative(logo, null, null, null)
+                compoundDrawablePadding = dp(10)
+                gravity = Gravity.CENTER_VERTICAL
+            },
+        )
+        container.addView(body)
+        root.addView(
+            container,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(12) },
+        )
+        return body
+    }
+
+    private fun addUsageRow(body: LinearLayout, label: String, window: UsageWindow?) {
+        val remaining = window?.remainingPercent?.coerceIn(0, 100)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        header.addView(
+            bodyText(label, color(R.color.text_primary)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        header.addView(
+            bodyText(remaining?.let { getString(R.string.remaining, it) } ?: "—", color(R.color.theme_accent)).apply {
+                textSize = 20f
+                setTypeface(typeface, Typeface.BOLD)
+            },
+        )
+        body.addView(header)
+        body.addView(
+            ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = remaining ?: 0
+                progressTintList = ColorStateList.valueOf(color(R.color.theme_accent))
+                progressBackgroundTintList = ColorStateList.valueOf(color(R.color.screen_background))
+                contentDescription = remaining?.let { getString(R.string.balance_desc, label, it) }
+                    ?: getString(R.string.balance_unavailable)
+            },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(12)),
+        )
+        body.addView(
+            bodyText(
+                window?.resetAtEpochSeconds?.let { getString(R.string.reset_at, UsageText.resetDate(it)) }
+                    ?: getString(R.string.reset_empty),
+                color(R.color.text_secondary),
+            ),
+        )
+    }
+
+    private fun groupTitle(name: String): TextView = bodyText(name, color(R.color.theme_accent)).apply {
+        setTypeface(typeface, Typeface.BOLD)
+        setPadding(0, dp(12), 0, 0)
+    }
+
+    private fun addUpdatedAt(body: LinearLayout, epochSeconds: Long) {
+        body.addView(
+            bodyText(getString(R.string.updated_at, UsageText.resetDate(epochSeconds)), color(R.color.text_secondary)),
+        )
     }
 
     private fun periodName(seconds: Long?): String = when (val name = UsageText.windowName(seconds)) {
@@ -541,31 +480,25 @@ class MainActivity : Activity() {
 
     private fun renderFeeds() {
         val now = System.currentTimeMillis() / 1_000
-        fun line(label: String, window: UsageWindow): String {
-            val current = UsageFeedParser.current(window, now)
-            return getString(
-                R.string.feed_window,
-                label,
-                current?.let { getString(R.string.remaining, it.remainingPercent) } ?: "—",
-                getString(R.string.reset_at, UsageText.resetDate(current?.resetAtEpochSeconds)),
-            )
-        }
-        feedCards.forEach { (feed, views) ->
-            val (feedCard, body) = views
+        feedBodies.forEach { (feed, body) ->
+            body.removeAllViews()
             val store = FeedStore(this, feed)
-            feedCard.visibility = if (store.url == null) View.GONE else View.VISIBLE
             val snapshot = store.load()
-            body.text = if (snapshot == null) getString(R.string.feed_waiting) else {
-                val groups = snapshot.groups.flatMap { group ->
-                    listOfNotNull(
-                        group.name,
-                        group.fiveHour?.let { line(getString(R.string.widget_five_hours), it) },
-                        group.week?.let { line(getString(R.string.widget_week), it) },
-                    )
+            if (snapshot == null) {
+                val message = if (store.url == null) {
+                    getString(R.string.feed_set_url, getString(feed.titleId))
+                } else {
+                    getString(R.string.feed_waiting)
                 }
-                val updated = getString(R.string.updated_at, UsageText.resetDate(snapshot.updatedAtEpochSeconds))
-                (groups + updated).joinToString("\n")
+                body.addView(bodyText(message, color(R.color.text_secondary)))
+                return@forEach
             }
+            snapshot.groups.forEach { group ->
+                group.name?.let { body.addView(groupTitle(it)) }
+                addUsageRow(body, periodName(WidgetDisplay.FIVE_HOURS), UsageFeedParser.current(group.fiveHour, now))
+                addUsageRow(body, periodName(WidgetDisplay.WEEK), UsageFeedParser.current(group.week, now))
+            }
+            addUpdatedAt(body, snapshot.updatedAtEpochSeconds)
         }
     }
 

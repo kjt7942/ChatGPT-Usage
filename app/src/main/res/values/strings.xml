@@ -6,7 +6,7 @@
     <string name="widget_title" translatable="false">ChatGPT</string>
     <string name="widget_empty_percent" translatable="false">—</string>
     <string name="icon_description">OpenAI Codex usage gauge</string>
-    <string name="unofficial_app">Unofficial companion for OpenAI Codex</string>
+    <string name="unofficial_app">Unofficial companion for ChatGPT, Claude and Antigravity</string>
     <string name="current_balance">Current balance</string>
     <string name="reset_empty">Resets —</string>
     <string name="not_updated">Not updated yet</string>
@@ -100,4 +100,5 @@
     <string name="gemini_title" translatable="false">Gemini</string>
     <string name="all_widget_description">ChatGPT, Claude and Gemini usage</string>
     <string name="all_add_widget">Add combined widget</string>
+    <string name="main_title">AI Usage</string>
 </resources>

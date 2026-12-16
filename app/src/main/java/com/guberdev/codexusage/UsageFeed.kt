@@ -8,9 +8,9 @@ import org.json.JSONObject
  * Usage collected on the user's computer and published as a small JSON file.
  * The app never signs in to these services.
  */
-enum class UsageFeed(val preferencesName: String, val titleId: Int) {
-    CLAUDE("claude_usage", R.string.claude_title),
-    ANTIGRAVITY("antigravity_usage", R.string.antigravity_title),
+enum class UsageFeed(val preferencesName: String, val titleId: Int, val logoId: Int) {
+    CLAUDE("claude_usage", R.string.claude_title, R.drawable.ic_claude),
+    ANTIGRAVITY("antigravity_usage", R.string.antigravity_title, R.drawable.ic_antigravity),
 }
 
 data class FeedGroup(

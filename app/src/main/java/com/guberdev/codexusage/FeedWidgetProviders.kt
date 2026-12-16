@@ -55,7 +55,7 @@ abstract class FeedWidgetProvider(private val feed: UsageFeed) : AppWidgetProvid
             ids.forEach { widgetId ->
                 val views = RemoteViews(context.packageName, R.layout.codex_usage_widget).apply {
                     setTextViewText(R.id.widget_title, context.getString(feed.titleId))
-                    setViewVisibility(R.id.widget_logo, View.GONE)
+                    setImageViewResource(R.id.widget_logo, feed.logoId)
                     setViewVisibility(R.id.widget_status, if (status == null) View.GONE else View.VISIBLE)
                     if (status != null) setTextViewText(R.id.widget_status, context.getString(status))
                     showGauge(

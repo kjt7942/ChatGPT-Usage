@@ -9,7 +9,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 
-/** One widget with ChatGPT, Claude and Gemini (Antigravity) side by side. */
+/** One widget with Claude, ChatGPT and Gemini (Antigravity) side by side. */
 class AllUsageWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
@@ -29,6 +29,7 @@ class AllUsageWidgetProvider : AppWidgetProvider() {
 
     private class Panel(
         val title: String,
+        val logoId: Int,
         val fiveHour: UsageWindow?,
         val week: UsageWindow?,
         val statusId: Int?,
@@ -43,9 +44,9 @@ class AllUsageWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val now = System.currentTimeMillis() / 1_000
             val panels = listOf(
+                feedPanel(context, UsageFeed.CLAUDE, context.getString(R.string.claude_title), R.drawable.ic_claude, now),
                 chatGptPanel(context),
-                feedPanel(context, UsageFeed.CLAUDE, context.getString(R.string.claude_title), now),
-                feedPanel(context, UsageFeed.ANTIGRAVITY, context.getString(R.string.gemini_title), now),
+                feedPanel(context, UsageFeed.ANTIGRAVITY, context.getString(R.string.gemini_title), R.drawable.ic_gemini, now),
             )
             ids.forEach { widgetId ->
                 val views = RemoteViews(context.packageName, R.layout.all_usage_widget).apply {
@@ -86,10 +87,10 @@ class AllUsageWidgetProvider : AppWidgetProvider() {
                 SecureTokenStore(context).load() == null -> R.string.widget_login
                 else -> R.string.widget_wait
             }
-            return Panel(context.getString(R.string.widget_title), fiveHour, week, status)
+            return Panel(context.getString(R.string.widget_title), R.drawable.ic_chatgpt_blossom, fiveHour, week, status)
         }
 
-        private fun feedPanel(context: Context, feed: UsageFeed, title: String, now: Long): Panel {
+        private fun feedPanel(context: Context, feed: UsageFeed, title: String, logoId: Int, now: Long): Panel {
             val store = FeedStore(context, feed)
             val snapshot = store.load()
             // Antigravity can list several quota groups; prefer the Gemini one.
@@ -102,6 +103,7 @@ class AllUsageWidgetProvider : AppWidgetProvider() {
             }
             return Panel(
                 title,
+                logoId,
                 UsageFeedParser.current(group?.fiveHour, now),
                 UsageFeedParser.current(group?.week, now),
                 status,
@@ -110,6 +112,7 @@ class AllUsageWidgetProvider : AppWidgetProvider() {
 
         private fun panelViews(context: Context, panel: Panel, now: Long) =
             RemoteViews(context.packageName, R.layout.all_usage_panel).apply {
+                setImageViewResource(R.id.panel_logo, panel.logoId)
                 setTextViewText(R.id.panel_title, panel.title)
                 setViewVisibility(R.id.panel_status, if (panel.statusId == null) View.GONE else View.VISIBLE)
                 if (panel.statusId != null) {
