@@ -19,8 +19,8 @@ class PlusWeeklyLimitTest {
 
         val fiveHours = WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS)
         val week = WidgetDisplay.window(snapshot, WidgetDisplay.WEEK)
-        assertEquals(25, WidgetDisplay.usedPercent(fiveHours))
-        assertEquals(60, WidgetDisplay.usedPercent(week))
+        assertEquals(75, WidgetDisplay.remainingPercent(fiveHours))
+        assertEquals(40, WidgetDisplay.remainingPercent(week))
         assertEquals(UsageWindow(40, 1786216700L, 604800L), snapshot.secondary)
         assertEquals("5h 75% · Weekly 40%", MonitorDisplay.title(snapshot))
         assertEquals("Spark unavailable", MonitorDisplay.content(snapshot))

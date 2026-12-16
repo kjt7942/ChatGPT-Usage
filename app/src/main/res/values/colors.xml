@@ -11,4 +11,5 @@
     <color name="text_primary">#07122F</color>
     <color name="text_secondary">#4B5565</color>
     <color name="theme_accent">#087F8C</color>
+    <color name="widget_warning">#C2410C</color>
 </resources>

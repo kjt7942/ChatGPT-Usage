@@ -35,7 +35,7 @@ class UsageStoreWeeklyTest {
             assertEquals(snapshot, restored)
             assertEquals(18000L, restored.primary.windowSeconds)
             assertTrue(MonitorDisplay.title(restored).contains("Weekly 40%"))
-            assertEquals(60, WidgetDisplay.usedPercent(WidgetDisplay.window(restored, WidgetDisplay.WEEK)))
+            assertEquals(40, WidgetDisplay.remainingPercent(WidgetDisplay.window(restored, WidgetDisplay.WEEK)))
 
             store.save(UsageParser().parse("""{"rate_limit":{"primary_window":{"used_percent":25}}}"""))
             assertFalse(MonitorDisplay.content(store.load()).contains("Weekly"))

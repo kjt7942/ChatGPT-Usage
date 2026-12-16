@@ -29,6 +29,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.Executors
@@ -126,6 +127,8 @@ class MainActivity : Activity() {
         (chatGptBody.parent as LinearLayout).addView(statusText)
         addFeedCard(UsageFeed.ANTIGRAVITY)
         root.addView(spacer(14))
+        root.addView(widgetSettingsCard())
+        root.addView(spacer(14))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             val settingsCard = card()
@@ -198,6 +201,33 @@ class MainActivity : Activity() {
         }
 
         return ScrollView(this).apply { addView(root) }
+    }
+
+    private fun widgetSettingsCard(): LinearLayout {
+        val settings = WidgetSettings(this)
+        val container = card()
+        container.addView(sectionTitle(getString(R.string.widget_screen_settings)))
+        fun addToggle(labelId: Int, checked: Boolean, save: (Boolean) -> Unit) {
+            container.addView(
+                Switch(this).apply {
+                    text = getString(labelId)
+                    textSize = 16f
+                    setTextColor(color(R.color.text_primary))
+                    minHeight = dp(48)
+                    isChecked = checked
+                    setOnCheckedChangeListener { _, value ->
+                        save(value)
+                        CodexUsageWidgetProvider.updateAll(this@MainActivity)
+                        FeedWidgetProvider.updateAll(this@MainActivity)
+                    }
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT),
+            )
+        }
+        addToggle(R.string.pace_line_label, settings.paceLine) { settings.paceLine = it }
+        addToggle(R.string.pace_text_label, settings.paceText) { settings.paceText = it }
+        container.addView(bodyText(getString(R.string.pace_help), color(R.color.text_secondary)))
+        return container
     }
 
     private fun startDeviceLogin() {

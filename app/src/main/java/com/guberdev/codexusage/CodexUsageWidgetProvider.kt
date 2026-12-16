@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -15,6 +16,7 @@ import android.view.View
 import android.widget.RemoteViews
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 internal object WidgetDisplay {
     const val FIVE_HOURS = 5 * 60 * 60L
@@ -24,8 +26,8 @@ internal object WidgetDisplay {
         listOfNotNull(snapshot?.primary, snapshot?.secondary)
             .firstOrNull { it.windowSeconds == duration }
 
-    fun usedPercent(window: UsageWindow?): Int? =
-        window?.let { 100 - it.remainingPercent.coerceIn(0, 100) }
+    fun remainingPercent(window: UsageWindow?): Int? =
+        window?.remainingPercent?.coerceIn(0, 100)
 
     fun resetRemaining(resetAt: Long?, now: Long, korean: Boolean = false): String {
         if (resetAt == null) return "—"
@@ -139,34 +141,64 @@ class CodexUsageWidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** One gauge: the ring is the 5-hour usage, the water inside it is the weekly usage. */
+/** One gauge: the ring is what is left of the 5-hour limit, the water is what is left of the week. */
 internal fun RemoteViews.showGauge(
     context: Context,
     fiveHour: UsageWindow?,
     week: UsageWindow?,
     now: Long,
 ) {
-    val fiveUsed = WidgetDisplay.usedPercent(fiveHour)
-    val weekUsed = WidgetDisplay.usedPercent(week)
+    val fiveLeft = WidgetDisplay.remainingPercent(fiveHour)
+    val weekLeft = WidgetDisplay.remainingPercent(week)
     val fiveLabel = context.getString(R.string.widget_five_hours)
     val weekLabel = context.getString(R.string.widget_week)
     val korean = context.resources.configuration.locales[0].language == "ko"
     fun resetLine(label: String, window: UsageWindow?): String =
         "$label: ${WidgetDisplay.resetRemaining(window?.resetAtEpochSeconds, now, korean)}"
 
-    setImageViewBitmap(R.id.widget_five_ring, gauge(context, fiveUsed ?: 0, weekUsed ?: 0))
-    setTextViewText(R.id.widget_five_percent, fiveUsed?.let { "$it%" } ?: "—")
-    setTextViewText(R.id.widget_week_percent, "$weekLabel ${weekUsed?.let { "$it%" } ?: "—"}")
+    val settings = WidgetSettings(context)
+    val pace = WeekPace.of(week, now)
+    val short = pace?.shortSeconds != null
+    setImageViewBitmap(
+        R.id.widget_five_ring,
+        gauge(
+            context,
+            fiveLeft ?: 0,
+            weekLeft ?: 0,
+            paceMark = pace?.timeLeftPercent?.takeIf { settings.paceLine },
+            short = short && settings.paceLine,
+        ),
+    )
+    setViewVisibility(R.id.widget_pace, if (pace != null && settings.paceText) View.VISIBLE else View.GONE)
+    if (pace != null && settings.paceText) {
+        val shortSeconds = pace.shortSeconds
+        setTextViewText(
+            R.id.widget_pace,
+            if (shortSeconds == null) {
+                context.getString(R.string.pace_spare, pace.sparePercent)
+            } else {
+                context.getString(R.string.pace_short, WidgetDisplay.resetRemaining(now + shortSeconds, now, korean))
+            },
+        )
+        setTextColor(
+            R.id.widget_pace,
+            context.getColor(if (short) R.color.widget_warning else R.color.widget_secondary),
+        )
+    }
+    setTextViewText(R.id.widget_five_percent, fiveLeft?.let { "$it%" } ?: "—")
+    setTextViewText(R.id.widget_week_percent, "$weekLabel ${weekLeft?.let { "$it%" } ?: "—"}")
     setTextViewText(R.id.widget_five_reset, resetLine(fiveLabel, fiveHour))
     setTextViewText(R.id.widget_week_reset, resetLine(weekLabel, week))
 }
 
-private fun gauge(context: Context, ringUsed: Int, waterUsed: Int): Bitmap {
+private fun gauge(context: Context, ringLeft: Int, waterLeft: Int, paceMark: Int?, short: Boolean): Bitmap {
     val size = 192
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val accent = context.getColor(R.color.widget_accent)
-    if (waterUsed > 0) drawWater(canvas, size, waterUsed, accent)
+    val water = if (short) context.getColor(R.color.widget_warning) else accent
+    if (waterLeft > 0) drawWater(canvas, size, waterLeft, water)
+    if (paceMark != null) drawPaceLine(canvas, size, paceMark, context.getColor(R.color.widget_primary))
 
     val bounds = RectF(10f, 10f, size - 10f, size - 10f)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -176,19 +208,37 @@ private fun gauge(context: Context, ringUsed: Int, waterUsed: Int): Bitmap {
         color = context.getColor(R.color.widget_border)
     }
     canvas.drawOval(bounds, paint)
-    if (ringUsed > 0) {
+    if (ringLeft > 0) {
         paint.color = accent
-        canvas.drawArc(bounds, -90f, ringUsed * 3.6f, false, paint)
+        canvas.drawArc(bounds, -90f, ringLeft * 3.6f, false, paint)
     }
     return bitmap
 }
 
-private fun drawWater(canvas: Canvas, size: Int, used: Int, color: Int) {
-    val inset = 22f
+private const val WATER_INSET = 22f
+
+/** A dashed line at the height the water would have at an even pace. */
+private fun drawPaceLine(canvas: Canvas, size: Int, percent: Int, color: Int) {
+    val radius = size / 2f - WATER_INSET
+    val y = WATER_INSET + radius * 2 * (1f - percent / 100f)
+    val fromCenter = y - size / 2f
+    val half = sqrt((radius * radius - fromCenter * fromCenter).coerceAtLeast(0f))
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+        this.color = color
+        alpha = 150
+        pathEffect = DashPathEffect(floatArrayOf(9f, 6f), 0f)
+    }
+    canvas.drawLine(size / 2f - half, y, size / 2f + half, y, paint)
+}
+
+private fun drawWater(canvas: Canvas, size: Int, left: Int, color: Int) {
+    val inset = WATER_INSET
     val diameter = size - inset * 2
-    val level = inset + diameter * (1f - used / 100f)
+    val level = inset + diameter * (1f - left / 100f)
     // A full circle has a flat surface, so that no gap shows at the top.
-    val wave = if (used >= 100) 0f else 5f
+    val wave = if (left >= 100) 0f else 5f
     val surface = Path().apply {
         moveTo(inset, level)
         var x = inset

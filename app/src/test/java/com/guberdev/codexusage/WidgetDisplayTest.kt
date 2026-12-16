@@ -15,10 +15,10 @@ class WidgetDisplayTest {
             creditBalance = null,
         )
 
-        assertEquals(13, WidgetDisplay.usedPercent(WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS)))
-        assertEquals(12, WidgetDisplay.usedPercent(WidgetDisplay.window(snapshot, WidgetDisplay.WEEK)))
+        assertEquals(87, WidgetDisplay.remainingPercent(WidgetDisplay.window(snapshot, WidgetDisplay.FIVE_HOURS)))
+        assertEquals(88, WidgetDisplay.remainingPercent(WidgetDisplay.window(snapshot, WidgetDisplay.WEEK)))
         assertNull(WidgetDisplay.window(snapshot.copy(secondary = null), WidgetDisplay.FIVE_HOURS))
-        assertNull(WidgetDisplay.usedPercent(null))
+        assertNull(WidgetDisplay.remainingPercent(null))
     }
 
     @Test

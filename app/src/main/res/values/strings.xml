@@ -101,4 +101,10 @@
     <string name="all_widget_description">ChatGPT, Claude and Gemini usage</string>
     <string name="all_add_widget">Add combined widget</string>
     <string name="main_title">AI Usage</string>
+    <string name="pace_spare">OK · %1$d%% to spare</string>
+    <string name="pace_short">⚠ %1$s short</string>
+    <string name="widget_screen_settings">Widget display</string>
+    <string name="pace_line_label">Weekly pace line</string>
+    <string name="pace_text_label">Weekly pace message</string>
+    <string name="pace_help">Compares the week so far with the time until its reset. The line marks an even pace; water below it turns orange. Shown from the second day of the week.</string>
 </resources>
